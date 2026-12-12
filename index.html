@@ -3226,12 +3226,13 @@ function drawGuard(gd){
     g.fillStyle = '#2a2440'; ell(g, -6, -6, 16, 6); g.fill(); ell(g, 10, -6, 12, 6); g.fill();
     g.fillStyle = '#3d3466'; g.beginPath(); g.moveTo(-18, -2); g.quadraticCurveTo(-20, -34, 0, -36); g.quadraticCurveTo(18, -34, 16, -2); g.closePath(); g.fill();
     g.fillStyle = '#e0b13a'; g.fillRect(-17, -16, 32, 5);
-    g.fillStyle = '#f5d6b8'; circ(g, -1, -44, 12); g.fill();
+    g.fillStyle = '#9fe3c4'; circ(g, -1, -44, 12); g.fill();
+    guardMoustache(-1, -38, true);
     g.strokeStyle = '#2a2440'; g.lineWidth = 2;
     if (warn && gd.timer < 1.0 && Math.sin(t * 9) > -0.2){ g.fillStyle = '#ffffff'; circ(g, -6, -45, 3.4); g.fill(); g.fillStyle = '#2a2440'; circ(g, -6, -45, 1.8); g.fill(); }
     else { g.beginPath(); g.arc(-6, -45, 3, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke(); }
     g.beginPath(); g.arc(5, -45, 3, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke();
-    g.fillStyle = '#d9b26a'; g.save(); g.translate(-1, -54); g.rotate(-0.25); g.beginPath(); g.moveTo(-24, 4); g.lineTo(0, -14); g.lineTo(24, 4); g.closePath(); g.fill(); g.strokeStyle = '#b08a45'; g.lineWidth = 1.5; g.stroke(); g.restore();
+    g.fillStyle = '#4a4a52'; g.save(); g.translate(-1, -54); g.rotate(-0.25); g.beginPath(); g.moveTo(-24, 4); g.lineTo(0, -14); g.lineTo(24, 4); g.closePath(); g.fill(); g.strokeStyle = '#2f2f36'; g.lineWidth = 1.5; g.stroke(); g.restore();
     // lantern standing next to him, dark
     g.fillStyle = '#6b4a3a'; g.fillRect(-34, -30, 3, 30); g.fillStyle = '#a8402e'; ell(g, -32, -34, 7, 9); g.fill();
   } else {
@@ -3239,21 +3240,30 @@ function drawGuard(gd){
     rr(g, -10 + s * 4, -14, 8, 14, 3); g.fill(); rr(g, 2 - s * 4, -14, 8, 14, 3); g.fill();
     g.fillStyle = '#3d3466'; g.beginPath(); g.moveTo(-17, -10); g.quadraticCurveTo(-19, -44, 0, -46); g.quadraticCurveTo(19, -44, 17, -10); g.closePath(); g.fill();
     g.fillStyle = '#e0b13a'; g.fillRect(-16, -26, 32, 5);
-    g.fillStyle = '#f5d6b8'; circ(g, 0, -56, 12); g.fill();
+    g.fillStyle = '#9fe3c4'; circ(g, 0, -56, 12); g.fill();
     g.fillStyle = '#2a2440'; circ(g, -6, -57, 2.6); g.fill(); circ(g, 3, -57, 2.6); g.fill();
+    guardMoustache(-1, -50, false);
     g.strokeStyle = '#2a2440'; g.lineWidth = 2; g.beginPath(); g.moveTo(-10, -63); g.lineTo(-3, -61); g.moveTo(7, -63); g.lineTo(0, -61); g.stroke();
-    g.fillStyle = '#d9b26a'; g.beginPath(); g.moveTo(-26, -62); g.lineTo(0, -82); g.lineTo(26, -62); g.closePath(); g.fill(); g.strokeStyle = '#b08a45'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = '#4a4a52'; g.beginPath(); g.moveTo(-26, -62); g.lineTo(0, -82); g.lineTo(26, -62); g.closePath(); g.fill(); g.strokeStyle = '#2f2f36'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = '#5c5c66'; g.beginPath(); g.moveTo(-8, -70); g.lineTo(0, -82); g.lineTo(3, -76); g.closePath(); g.fill();
     // lantern on a stick, held forward
     g.strokeStyle = '#6b4a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(-12, -30); g.lineTo(-24, -52); g.stroke();
     g.strokeStyle = '#2a2440'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-24, -52); g.lineTo(-24, -48); g.stroke();
     g.fillStyle = 'rgba(255,220,120,.35)'; circ(g, -24, -40, 16); g.fill();
     g.fillStyle = '#ff6b4a'; ell(g, -24, -40, 7, 9); g.fill(); g.fillStyle = '#ffe8a0'; ell(g, -25, -41, 2.5, 4); g.fill();
-    g.fillStyle = '#f5d6b8'; circ(g, -12, -30, 4); g.fill();
+    g.fillStyle = '#9fe3c4'; circ(g, -12, -30, 4); g.fill();
   }
   g.restore();
   if (sleeping && !warn){ for (let k = 0; k < 3; k++){ const ph = (t * 0.6 + k / 3) % 1; g.globalAlpha = 1 - ph; g.fillStyle = '#ffffff'; g.font = `800 ${12 + k * 4}px ${FONT}`; g.textAlign = 'center'; g.fillText('z', x + 14 + ph * 20, y - 70 - ph * 40); } g.globalAlpha = 1; }
   if (warn){ const a = Math.min(1, (1.7 - gd.timer) / 0.6); g.globalAlpha = a; outlinedText(gd.timer < 0.8 ? '!' : '?', x, y - 86 - Math.sin(t * 10) * 3, 26, '#ffb020'); g.globalAlpha = 1; }
   if (gd.alert > 0) outlinedText('!', x, y - 110, 42 + Math.sin(t * 20) * 4, '#ff4f4f');
+}
+function guardMoustache(x, y, sleepy){ // long drooping green moustache
+  const sw = Math.sin(t * 3) * 1.5;
+  g.strokeStyle = '#2f8a4c'; g.lineCap = 'round'; g.lineWidth = 3.4;
+  for (const s of [-1, 1]){ g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + s * 9, y - 2, x + s * 11, y + 8); g.quadraticCurveTo(x + s * 12 + sw, y + (sleepy ? 18 : 22), x + s * 8 + sw, y + (sleepy ? 24 : 30)); g.stroke(); }
+  g.strokeStyle = '#4fb86a'; g.lineWidth = 1.2;
+  for (const s of [-1, 1]){ g.beginPath(); g.moveTo(x + s * 3, y); g.quadraticCurveTo(x + s * 9, y + 2, x + s * 10, y + 10); g.stroke(); }
 }
 function drawGuards(){ for (const gd of lvl.guards) drawGuard(gd); }
 
@@ -3346,6 +3356,7 @@ function drawShuriken(c, x, y, rot, s){
 }
 function drawNinjaFront(){
   if (p && p.hid && p.hideSpot) drawSpot(p.hideSpot, true);
+  drawGuards(); // guards walk in front of the crates
   const b = lvl.boss;
   if (b){ for (const q of b.shots) drawShot(q); for (const s of b.stars) drawShuriken(g, s.x - cam, s.y, s.rot); }
   drawSchoolPops();
@@ -4476,7 +4487,8 @@ function render(){
   } else if (lvl.ninja){
     drawNinjaBg(th); drawWater(th);
     drawTiles(th); drawSigns(); drawArena();
-    drawSpots(); drawScrolls(); drawHealHearts(); drawGuards(); drawBoss();
+    drawSpots(); drawScrolls(); drawHealHearts(); drawBoss();
+    if (state === 'menu' || state === 'levels') drawGuards();
   } else {
     drawSky(th); drawFar(th); drawBgDragons(th); drawNear(th); drawWater(th);
     drawTiles(th); drawSigns();
