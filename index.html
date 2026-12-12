@@ -3494,7 +3494,7 @@ function updatePlayer(dt){
     for (let c = c0; c <= c1; c++) if (solidAt(c, r)){ p.y = (r + 1) * T + p.h; p.vy = 0; break; }
   }
   if (p.onGround){ p.coyote = 0.1; p.dbl = false; if (!was) dust(p.x + p.w / 2, p.y); }
-  if (lvl.ninja && p.onGround && !was && p.flipped){ p.flipped = false; p.backT = 0; p.crouchT = 1.0; }
+  if (lvl.ninja && p.onGround && !was && p.flipped){ p.flipped = false; p.backT = 0; p.crouchT = 0.5; }
   if (p.onGround && !was && p.rolled){ p.rolled = false; p.rollLand = now(); if (lvl.jedi) forceWave(); }
   if (p.flip > 0){ p.flip -= dt; if (Math.random() < 0.5) sparkle(p.x + p.w / 2, p.y - 30, '#7fe0ff', 1); }
   if (p.onGround && p.vx > 0 && !p.blocked) p.phase += dt * 13;
