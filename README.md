@@ -1,11 +1,11 @@
 # Mo und Os Abenteuer
 
 Ein-Knopf-Spiel für Kinder. Zehn Figuren (Mo, Os, Fi, Fi, Fr, Ki, Le, Os, Th, Ti)
-spielen als Ritter, Geburtstagskind, Astronaut, Schulkind in Bützow oder junger Jedi – je drei Level,
+spielen als Ritter, Geburtstagskind, Astronaut, Schulkind in Bützow, junger Jedi oder Ninja – je drei Level,
 eigene Profile und Rekorde pro Figur.
 
 - **Kurz tippen:** springen / hüpfen (Astronaut: nach oben schweben)
-- **Lang drücken:** Schild (Ritter), Schutzschild (Astronaut), Schultüte saugt (Schulkind), Laserschwert-Schild (Jedi), Geschenk hochwerfen (Geburtstagskind)
+- **Lang drücken:** Schild (Ritter), Schutzschild (Astronaut), Schultüte saugt (Schulkind), Laserschwert-Schild (Jedi), Geschenk hochwerfen (Geburtstagskind), am Versteck verstecken (Ninja)
 
 ## Als App installieren
 
