@@ -240,6 +240,8 @@ const CHARS = [
     hair:{ style:'short', c:'#ffd447', d:'#e0a92a', l:'#fff1a6' }, face:'long' },
   { id:'freya', name:'Fr', letter:'Fr', word:'lila', sex:'f', color:'#8b5cd6', dark:'#5f3aa0', light:'#cbb2f5',
     hair:{ style:'longwavy', c:'#5a3a28', d:'#3a2418', l:'#8a5f45' }, face:'round' },
+  { id:'ida', name:'Id', letter:'Id', word:'taubenblau', sex:'f', color:'#6c9be0', dark:'#3f6db3', light:'#c4d8f7',
+    hair:{ style:'sidebraid', c:'#b8904e', d:'#8a6a34', l:'#dcc08a', tie:'#3f6db3' }, face:'round' },
   { id:'kilian', name:'Ki', letter:'Ki', word:'bordeauxrot', sex:'m', color:'#8e1f3a', dark:'#5e1226', light:'#d77a91',
     hair:{ style:'wavy', c:'#c9a05a', d:'#987434', l:'#e6c991' }, face:'long' },
   { id:'la', name:'La', letter:'La', word:'petrolfarben', sex:'m', color:'#1f7a8c', dark:'#13525e', light:'#8fd0db',
@@ -3745,6 +3747,9 @@ function hairBack(c, h, face){
     for (const [x, y] of links){ c.beginPath(); c.ellipse(x, y, 5.2, 4.4, -0.25, 0, Math.PI * 2); c.fill(); c.stroke(); }
     c.fillStyle = h.tie || '#cf8c98'; c.beginPath(); c.ellipse(-14, -13.5, 4.6, 2.4, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = h.c; c.beginPath(); c.moveTo(-17, -12); c.quadraticCurveTo(-14, -2, -10, -6); c.quadraticCurveTo(-13, -9, -11, -12); c.closePath(); c.fill(); c.stroke();
+  } else if (h.style === 'sidebraid'){
+    c.beginPath(); c.moveTo(-11, -60); c.quadraticCurveTo(-15, -46, -14, -34); c.lineTo(-8, -34); c.quadraticCurveTo(-7, -44, -4, -52); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = h.d; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-11, -48); c.lineTo(-11.5, -36); c.stroke();
   } else if (h.style === 'longwavy'){
     c.beginPath(); c.moveTo(-12, -62);
     c.quadraticCurveTo(-24, -52, -19, -44); c.quadraticCurveTo(-25, -36, -19, -29); c.quadraticCurveTo(-24, -22, -15, -17);
@@ -3778,6 +3783,19 @@ function hairFront(c, h, face){
       c.quadraticCurveTo(-16, -62, -6, -68); c.quadraticCurveTo(4, -72, 12, -67); c.quadraticCurveTo(18, -63, 16, -57);
       c.lineTo(13, -59); c.lineTo(9, -57); c.lineTo(5, -60); c.lineTo(1, -58); c.lineTo(-3, -60);
       c.quadraticCurveTo(-7, -54, -8, -47); c.closePath(); c.fill(); c.stroke();
+      break;
+    case 'sidebraid': // thin straight dark-blond hair with a braid from the forehead along the side of the head
+      c.beginPath(); c.moveTo(-12.5, -46);
+      c.quadraticCurveTo(-16, -64, 3, -67); c.quadraticCurveTo(16.5, -66, 16, -56);
+      c.quadraticCurveTo(12, -60.5, 6, -61); c.quadraticCurveTo(-1, -60, -4, -53); c.lineTo(-6, -45); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = h.d; c.lineWidth = 0.8;
+      for (const sx of [-8, -2, 4]){ c.beginPath(); c.moveTo(sx, -64); c.quadraticCurveTo(sx - 3, -58, sx - 5, -52); c.stroke(); }
+      { const knots = [[14, -58.5], [10.5, -62.5], [5.5, -64.8], [0, -65.2], [-5.5, -63.4], [-9.8, -59.4], [-12.6, -54], [-13.6, -48.5]];
+        c.strokeStyle = h.d; c.lineWidth = 1.2;
+        for (const [x, y] of knots){ c.beginPath(); c.ellipse(x, y, 3.4, 2.6, Math.atan2(y + 52, x - 2) + Math.PI / 2, 0, Math.PI * 2); c.fill(); c.stroke(); }
+        c.strokeStyle = h.l; c.lineWidth = 1; for (const [x, y] of knots){ c.beginPath(); c.arc(x - 0.6, y - 0.6, 1.4, Math.PI, Math.PI * 1.6); c.stroke(); }
+        c.fillStyle = h.tie || '#cf8c98'; c.beginPath(); c.ellipse(-13.8, -45, 2.8, 1.8, 0.3, 0, Math.PI * 2); c.fill();
+        c.fillStyle = h.c; c.beginPath(); c.moveTo(-15.5, -44); c.quadraticCurveTo(-15, -38, -12, -39); c.quadraticCurveTo(-13, -41, -12.2, -44); c.closePath(); c.fill(); c.strokeStyle = h.d; c.stroke(); }
       break;
     case 'shortback': // like 'short' with the small side fringe, but cut short at the back of the neck
       c.beginPath(); c.moveTo(-11.5, -52);

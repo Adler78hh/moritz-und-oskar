@@ -1,6 +1,6 @@
 # Mo und Os Abenteuer
 
-Ein-Knopf-Spiel für Kinder. Elf Figuren (Mo, Os, Fi, Fi, Fr, Ki, La, Le, Os, Th, Ti)
+Ein-Knopf-Spiel für Kinder. Zwölf Figuren (Mo, Os, Fi, Fi, Fr, Id, Ki, La, Le, Os, Th, Ti)
 spielen als Ritter, Geburtstagskind, Astronaut, Schulkind in Bützow, junger Jedi oder Ninja – je drei Level,
 eigene Profile und Rekorde pro Figur.
 
