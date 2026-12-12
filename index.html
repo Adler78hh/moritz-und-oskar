@@ -2811,6 +2811,13 @@ function release(){
   if (!input.down) return; input.down = false;
   if (!lvl.space && now() - input.t0 < HOLD && (state === 'play' || state === 'ready') && p){
     p.jumpBuf = 0.16;
+    if (lvl.ninja && state === 'play' && !(lvl.boss && lvl.boss.active)){
+      // two quick taps = ninja back flip: a leap of about three tiles backwards
+      const tn = now(); p.taps = (p.taps || []).filter(x => tn - x < 0.45); p.taps.push(tn);
+      if (p.taps.length >= 2 && !p.onGround && !p.flipped && p.freeze <= 0 && !(p.respawnT > 0)){
+        p.taps = []; p.jumpBuf = 0; p.flipped = true; p.backT = BACK_T; p.vy = -560; sfx('jump'); sparkle(p.x + p.w / 2, p.y - 30, '#ffffff', 10);
+      }
+    }
     if (lvl.jedi){
       // two quick taps = Jedi roll: second jump in the air, curled into a ball
       const tn = now(); p.taps = (p.taps || []).filter(x => tn - x < 0.5); p.taps.push(tn);
@@ -2966,7 +2973,7 @@ function updateGuards(dt, active){
         else { gd.phase = 'sleep'; gd.timer = gd.sleepA + Math.random() * (gd.sleepB - gd.sleepA); }
       }
     }
-    if (!active || state !== 'play' || !p || p.inv > 0 || p.hid || (p.respawnT > 0) || (lvl.boss && lvl.boss.active) || !guardSees(gd)) continue;
+    if (!active || state !== 'play' || !p || p.inv > 0 || p.hid || (p.respawnT > 0) || (p.backT > 0) || (lvl.boss && lvl.boss.active) || !guardSees(gd)) continue;
     const cx = p.x + p.w / 2, dy = p.y - gd.y, dx = cx - gd.x;
     if (dy < -110 || dy > 12) continue;
     if (Math.abs(dx) < 24 || (dx * gd.dir > 0 && dx * gd.dir < CONE)) caughtBy(gd);
@@ -2980,7 +2987,7 @@ function caughtBy(gd){
   p.freeze = 0.75; p.respawnT = 0.75; p.jumpBuf = 0;
 }
 function ninjaRespawn(){
-  p.x = cp.x; p.y = cp.y; p.vy = 0; p.inv = 2.2; p.freeze = 0.3; p.hid = false;
+  p.x = cp.x; p.y = cp.y; p.vy = 0; p.inv = 2.2; p.freeze = 0.3; p.hid = false; p.backT = 0; p.flipped = false; p.crouchT = 0;
   sparkle(p.x + p.w / 2, p.y - 30, '#ffffff', 14);
   for (const gd of lvl.guards){
     if (gd.x0 < cp.x - 200 || gd.x0 > cp.x + 1600) continue;
@@ -3392,10 +3399,13 @@ function drawNinja(c, k, o){
   else { c.save(); c.translate(6, -34); c.rotate(run ? -s * 0.6 : 0.4); rr(c, -3.5, 0, 7, 15, 3.5); c.fill(); c.fillStyle = SKIN; circ(c, 0, 16, 3.6); c.fill(); c.restore(); }
   c.restore();
 }
+const BACK_T = 0.5, BACK_V = 290;
 function ninjaHold(dt, heldT){
   const boss = lvl.boss && lvl.boss.active;
   const hold = input.down && heldT >= HOLD && p.onGround;
-  p.stand = hold || boss; p.hid = false; p.hideSpot = null;
+  if (p.backT > 0) p.backT -= dt;
+  if (p.crouchT > 0){ p.crouchT -= dt; if (p.jumpBuf > 0) p.crouchT = 0; }
+  p.stand = hold || boss || p.crouchT > 0; p.hid = false; p.hideSpot = null;
   if (hold && !boss){
     const cx = p.x + p.w / 2, sp = lvl.spots.find(s => Math.abs(s.y - p.y) < 8 && Math.abs(s.x - cx) < 62);
     if (sp){
@@ -3442,6 +3452,12 @@ function updatePlayer(dt){
   p.prevY = p.y;
   // horizontal
   p.blocked = false;
+  if (lvl.ninja && p.backT > 0) p.vx = -BACK_V; else if (lvl.ninja && p.flipped) p.vx = 0;
+  if (p.vx < 0){
+    p.x = Math.max(0, p.x + p.vx * dt);
+    const r0 = Math.floor((p.y - p.h + 1) / T), r1 = Math.floor((p.y - 1) / T), c = Math.floor(p.x / T);
+    for (let r = r0; r <= r1; r++) if (solidAt(c, r)){ p.x = (c + 1) * T + 0.01; p.backT = 0; break; }
+  }
   if (p.vx > 0){
     p.x += p.vx * dt;
     const r0 = Math.floor((p.y - p.h + 1) / T), r1 = Math.floor((p.y - 1) / T), c = Math.floor((p.x + p.w) / T);
@@ -3467,6 +3483,7 @@ function updatePlayer(dt){
     for (let c = c0; c <= c1; c++) if (solidAt(c, r)){ p.y = (r + 1) * T + p.h; p.vy = 0; break; }
   }
   if (p.onGround){ p.coyote = 0.1; p.dbl = false; if (!was) dust(p.x + p.w / 2, p.y); }
+  if (lvl.ninja && p.onGround && !was && p.flipped){ p.flipped = false; p.backT = 0; p.crouchT = 1.0; }
   if (p.onGround && !was && p.rolled){ p.rolled = false; p.rollLand = now(); if (lvl.jedi) forceWave(); }
   if (p.flip > 0){ p.flip -= dt; if (Math.random() < 0.5) sparkle(p.x + p.w / 2, p.y - 30, '#7fe0ff', 1); }
   if (p.onGround && p.vx > 0 && !p.blocked) p.phase += dt * 13;
@@ -4398,6 +4415,7 @@ function drawPlayer(){
   }
   if (lvl.jedi){ drawJedi(g, KNIGHTS[knightId], { phase:p.phase, air:!p.onGround && state !== 'win', shield:p.shield, t, sad: state === 'dying' }); g.restore(); return; }
   if (lvl.ninja){
+    if (p.backT > 0 && state === 'play'){ g.translate(0, -30); g.rotate(-(1 - p.backT / BACK_T) * Math.PI * 2); g.translate(0, 30); }
     drawNinja(g, KNIGHTS[knightId], { phase:p.phase, air:!p.onGround && state === 'play', hide: !!p.stand && !(lvl.boss && lvl.boss.active), t, sad: state === 'dying', throwT:p.throwT || 0, cheer: state === 'win' || state === 'won' });
     g.restore(); return;
   }
@@ -4429,7 +4447,7 @@ function drawHUD(){
     g.globalAlpha = 1;
   }
   if (lvlIndex === 0 && (state === 'play' || state === 'ready') && playT < 8){
-    const msg = lvl.space ? 'Drücken = hoch  ·  Loslassen = sinken  ·  Lang halten = Schutzschild' : lvl.school ? 'Hüpfen oder Tüte: Süßes einsammeln  ·  Lang drücken = Tüte saugt' : lvl.jedi ? 'Tippen = springen  ·  2× schnell tippen = Jedi-Rolle  ·  Lang drücken = Schild' : lvl.party ? 'Kurz tippen = springen  ·  Lang drücken = Geschenk hochwerfen' : lvl.ninja ? 'Tippen = springen  ·  Lang drücken am Versteck = verstecken' : 'Kurz tippen = springen  ·  Lang drücken = Schild';
+    const msg = lvl.space ? 'Drücken = hoch  ·  Loslassen = sinken  ·  Lang halten = Schutzschild' : lvl.school ? 'Hüpfen oder Tüte: Süßes einsammeln  ·  Lang drücken = Tüte saugt' : lvl.jedi ? 'Tippen = springen  ·  2× schnell tippen = Jedi-Rolle  ·  Lang drücken = Schild' : lvl.party ? 'Kurz tippen = springen  ·  Lang drücken = Geschenk hochwerfen' : lvl.ninja ? 'Tippen = springen  ·  2× tippen = Salto rückwärts  ·  Lang drücken am Versteck = verstecken' : 'Kurz tippen = springen  ·  Lang drücken = Schild';
     g.font = `700 19px ${FONT}`; const tw = g.measureText(msg).width;
     g.globalAlpha = Math.min(1, (8 - playT) / 1);
     g.fillStyle = 'rgba(36,48,94,.82)'; rr(g, W / 2 - tw / 2 - 18, 74, tw + 36, 38, 19); g.fill();
@@ -4555,7 +4573,7 @@ const HOWTO = {
   school: 'Dein Schulkind läuft von allein. <b>Kurz tippen</b>: hüpfen. Süßigkeiten sammelst du schon, wenn du sie berührst oder zu ihnen hochhüpfst. <b>Lang drücken</b>: die Schultüte saugt Süßigkeiten von weiter oben ein. Aber Vorsicht: Beim Saugen kann es nicht hüpfen und fällt leicht in ein Loch!',
   jedi: 'Dein junger Jedi läuft von allein. <b>Kurz tippen</b>: springen. <b>2× schnell tippen</b>: Jedi-Rolle – du springst in der Luft noch einmal hoch und erreichst die hoch schwebenden Kristalle. In der Rolle bist du geschützt und rollst Roboter um. Bei der Landung holt eine Machtwelle Kristalle in der Nähe heran. Rollst du gleich wieder, gibt es eine Kette mit Bonus-Kristall! <b>Lang drücken</b>: stehen bleiben und das Laserschwert zum Schutzschild wirbeln. Es wirft Laserschüsse zurück.',
   party: 'Dein Geburtstagskind läuft von allein und dreht an den Gummibärchen-Wänden um. <b>Kurz tippen</b>: springen, auch durch die Waffelböden nach oben. <b>Lang drücken</b>: das Geschenk hochwerfen und die Riesen-Süßigkeit im Schokoboden umkippen. Bring das Geschenk ganz nach oben zum Geburtstagstisch!',
-  ninja: 'Dein Ninja läuft von allein. <b>Kurz tippen</b>: springen. <b>Lang drücken</b> an einem Versteck (Kisten, Hausecke, Schattenwand): verstecken. Lass dich nicht von den Wächtern mit Laterne sehen! Warte, bis sie vorbei sind, und schleich an schlafenden Wächtern vorbei. Wenn sie zucken, wachen sie gleich auf. Am Ende wartet ein Element-Meister: Hüpf über seine Geschosse, bei jedem Sprung fliegt ein Wurfstern. Triff ihn dreimal, wenn er müde ist!',
+  ninja: 'Dein Ninja läuft von allein. <b>Kurz tippen</b>: springen. <b>Lang drücken</b> an einem Versteck (Kisten, Hausecke, Schattenwand): verstecken. <b>2× schnell tippen</b>: Salto rückwärts, um zu flüchten – im Salto sieht dich niemand. Lass dich nicht von den Wächtern mit Laterne sehen! Warte, bis sie vorbei sind, und schleich an schlafenden Wächtern vorbei. Wenn sie zucken, wachen sie gleich auf. Am Ende wartet ein Element-Meister: Hüpf über seine Geschosse, bei jedem Sprung fliegt ein Wurfstern. Triff ihn dreimal, wenn er müde ist!',
   space: 'Dein Astronaut fliegt von allein. <b>Drücken</b>: nach oben schweben. <b>Loslassen</b>: langsam sinken. <b>Lang halten</b>: Schutzschild an. Er wirft Schüsse zurück und schubst Kometen weg.',
 };
 function syncProgress(){
