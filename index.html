@@ -3485,16 +3485,24 @@ const TTHEMES = [
   { name:'candy', skyTop:'#ffd6ec', skyBot:'#fff4d6', shapes:['#ff9ecb', '#9be7d8', '#ffe27a', '#c3a6ff', '#ffb38a'], lane:'#7ad1c0', laneDark:'#4fa898', laneHi:'#b8f0e6' },
   { name:'ocean', skyTop:'#7f6bd8', skyBot:'#9fe3f0', shapes:['#5fd4e8', '#b48cff', '#ff8fc8', '#7cf0b0', '#ffe36b'], lane:'#ff9fc8', laneDark:'#d9679c', laneHi:'#ffd0e4' },
   { name:'sunset', skyTop:'#ff8a5c', skyBot:'#ffe08a', shapes:['#ff5d8f', '#8f6bff', '#ffd23f', '#3fd0c4', '#ff9f43'], lane:'#8f7bff', laneDark:'#6352c9', laneHi:'#c9beff' },
+  { name:'garden', skyTop:'#bfe8ff', skyBot:'#e8ffd6', shapes:['#ff8fb1', '#ffd23f', '#8fd45a', '#b48cff', '#5fc8ff'], lane:'#ffb347', laneDark:'#d98a2a', laneHi:'#ffe0b0' },
+  { name:'night', skyTop:'#2b2f6e', skyBot:'#6a5acd', shapes:['#ffd23f', '#ff8fc8', '#7cf0e0', '#a98bff', '#ffffff'], lane:'#ffd23f', laneDark:'#c99a12', laneHi:'#fff0a8' },
+  { name:'rainbow', skyTop:'#7fe0d0', skyBot:'#fff6b0', shapes:['#ff5d6c', '#ffb020', '#3fc46a', '#3f8cff', '#b46cff'], lane:'#ff7ab8', laneDark:'#d0508e', laneHi:'#ffc6e0' },
 ];
 const TLEVELS = [
   { name:'Bonbon-Land', sub:'Langsame Schildkröten und bunte Formen', speed:190 },
   { name:'Wolken-Meer', sub:'Die Schildkröten werden schneller', speed:240 },
   { name:'Sonnen-Berge', sub:'Flinke Schildkröten – gut überlegen!', speed:290 },
+  { name:'Blumen-Wiese', sub:'Jetzt vier Ebenen! Wieder langsame Schildkröten', speed:190, lanes:4 },
+  { name:'Sternen-Nacht', sub:'Vier Ebenen und schnellere Schildkröten', speed:240, lanes:4 },
+  { name:'Regenbogen-Insel', sub:'Vier Ebenen, flinke Schildkröten – der Meister-Level!', speed:290, lanes:4 },
 ];
-const LANE_Y = [215, 335, 455], TILE_COLS = ['#e8333f', '#2f6fe0', '#2fb35a', '#ffc21f', '#9b59d6', '#ff8a1f', '#16b6c6', '#ff6fb5', '#8a5a3a', '#6a7488'];
+let LANE_Y = [215, 335, 455];
+const BOT = () => LANE_Y.length - 1, TSC = () => LANE_Y.length > 3 ? 0.84 : 1, TILE_COLS = ['#e8333f', '#2f6fe0', '#2fb35a', '#ffc21f', '#9b59d6', '#ff8a1f', '#16b6c6', '#ff6fb5', '#8a5a3a', '#6a7488'];
 const COIN = { gold:{ v:5, c:'#ffd23f', d:'#d99a1a', name:'Gold' }, silver:{ v:3, c:'#dfe6ef', d:'#9aa6b8', name:'Silber' }, bronze:{ v:2, c:'#e09a5a', d:'#a8642e', name:'Bronze' }, white:{ v:1, c:'#ffffff', d:'#b8c0cc', name:'Weiß' } };
 const TURTLE_COLS = ['#5fbf6a', '#3fa89a', '#8fbf4a', '#4f9fd0', '#b08a4a'];
 function buildTens(i){
+  LANE_Y = TLEVELS[i].lanes === 4 ? [185, 275, 365, 455] : [215, 335, 455];
   return { tens:true, mode:'tens', i, th:TTHEMES[i], L:TLEVELS[i], width:4000, totalStars:GOAL_POINTS, scroll:0,
     frame:[], coins:[], turtles:[], groupDone:true, spawnT:0.6, heal:null, healGiven:false, fx:[], pops:[], fullT:0, signs:[], cps:[], enemies:[], stars:[] };
 }
@@ -3505,23 +3513,25 @@ function rnd(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
 function tensNumbers(){
   const s = frameSum(), pick = a => a[Math.floor(Math.random() * a.length)];
   let nums;
-  if (s === 0) nums = [rnd(1, 9), rnd(1, 9), rnd(1, 9)];
+  const n = LANE_Y.length;
+  if (s === 0) nums = Array.from({ length:n }, () => rnd(1, 9));
   else {
     const ideal = 10 - s, big = [], small = [];
     for (let n = ideal + 1; n <= 9; n++) big.push(n);
     for (let n = 1; n < ideal; n++) small.push(n);
     const over = big.length ? pick(big) : pick(small), under = small.length ? pick(small) : 0; // at 9 the zero must come
     nums = [ideal, over, under];
+    if (n > 3){ const pool = big.concat(small).filter(v => v !== over && v !== under); nums.push(pool.length ? pick(pool) : pick(big.concat(small).length ? big.concat(small) : [0])); }
   }
   // otherwise the zero turns up only very rarely
-  if (!nums.includes(0) && Math.random() < 0.05){ const k = s === 0 ? rnd(0, 2) : rnd(1, 2); nums[k] = 0; }
+  if (!nums.includes(0) && Math.random() < 0.05){ const k = s === 0 ? rnd(0, n - 1) : rnd(1, n - 1); nums[k] = 0; }
   for (let k = nums.length - 1; k > 0; k--){ const j = Math.floor(Math.random() * (k + 1)); [nums[k], nums[j]] = [nums[j], nums[k]]; }
   return nums;
 }
 function spawnTurtles(){
   const nums = tensNumbers();
   lvl.turtles = nums.map((n, lane) => ({ lane, n, x: W + 60 + lane * 6, got:false, t:Math.random() * 3, col: TURTLE_COLS[(lane + lvl.coins.length) % TURTLE_COLS.length] }));
-  if (!lvl.healGiven && lvl.coins.length >= 3 && hearts < 3){ lvl.healGiven = true; lvl.heal = { lane: rnd(0, 2), x: W + 360 }; }
+  if (!lvl.healGiven && lvl.coins.length >= 3 && hearts < 3){ lvl.healGiven = true; lvl.heal = { lane: rnd(0, BOT()), x: W + 360 }; }
 }
 function tensCollect(tu){
   tu.got = true;
@@ -3576,8 +3586,8 @@ function updateTens(dt, active){
   if (p.jumpBuf > 0 && p.laneT >= 1){ if (p.lane > 0){ p.from = p.lane; p.lane--; p.laneT = 0; sfx('jump'); } p.jumpBuf = 0; }
   p.duck = false;
   if (input.down && heldT >= HOLD && p.laneT >= 1){
-    if (p.holdUsed !== input.t0){ p.holdUsed = input.t0; if (p.lane < 2){ p.from = p.lane; p.lane++; p.laneT = 0; sfx('boing'); } }
-    else if (p.lane === 2) p.duck = true;
+    if (p.holdUsed !== input.t0){ p.holdUsed = input.t0; if (p.lane < BOT()){ p.from = p.lane; p.lane++; p.laneT = 0; sfx('boing'); } }
+    else if (p.lane === BOT()) p.duck = true;
   }
   p.duckK = Math.max(0, Math.min(1, (p.duckK || 0) + (p.duck ? 1 : -1) * dt / 0.14));
   const k = p.laneT, y0 = LANE_Y[p.from], y1 = LANE_Y[p.lane];
@@ -3586,7 +3596,7 @@ function updateTens(dt, active){
   if (lvl.fullT <= 0 && !(lvl.overT > 0)){
     for (const tu of lvl.turtles){
       if (tu.got || tu.lane !== curLane || Math.abs(tu.x - px) > 38) continue;
-      if (p.duck && tu.lane === 2) continue;
+      if (p.duck && tu.lane === BOT()) continue;
       tensCollect(tu); if (state !== 'play') return;
     }
   }
@@ -3617,7 +3627,7 @@ function drawCoin(x, y, r, kind, empty){
   g.fillStyle = gr; circ(g, x, y, r); g.fill(); g.strokeStyle = '#24305e'; g.lineWidth = 2; circ(g, x, y, r); g.stroke();
   g.fillStyle = '#24305e'; g.font = `800 ${Math.round(r * 1.1)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(c.v), x, y + 1);
 }
-const coinPos = i => ({ x: W / 2 + (i - 4.5) * 42, y: LANE_Y[2] + 50 });
+const coinPos = i => ({ x: W / 2 + (i - 4.5) * 42, y: LANE_Y[BOT()] + 50 });
 function drawCoinColumn(){
   const a = coinPos(0), b = coinPos(9);
   g.fillStyle = 'rgba(255,255,255,.18)'; rr(g, a.x - 26, a.y - 22, b.x - a.x + 52, 44, 22); g.fill();
@@ -3644,13 +3654,13 @@ function drawTensBg(){
   // big friendly ground hills made of half circles
   for (let i = 0; i < 8; i++){ const span = W + 500, sx = mod(i * 260 - lvl.scroll * 0.5, span) - 250; g.fillStyle = th.shapes[(i + 2) % th.shapes.length]; g.globalAlpha = 0.5; g.beginPath(); g.arc(sx, H + 40, 170 + (i % 3) * 40, Math.PI, 0); g.fill(); g.globalAlpha = 1; }
   // solid ground below the bottom lane
-  const gy = LANE_Y[2] + 8, gd = shade(th.laneDark, -0.25);
+  const gy = LANE_Y[BOT()] + 8, gd = shade(th.laneDark, -0.25);
   g.fillStyle = gd; g.fillRect(0, gy, W, H - gy);
   g.fillStyle = shade(th.laneDark, -0.12);
   for (let i = 0; i < 14; i++){ const span = W + 120, sx = mod(i * 97 - lvl.scroll, span) - 60, sy = gy + 26 + (i % 3) * 18, k = i % 3;
     if (k === 0){ circ(g, sx, sy, 7); g.fill(); } else if (k === 1){ g.beginPath(); g.moveTo(sx - 8, sy + 6); g.lineTo(sx, sy - 7); g.lineTo(sx + 8, sy + 6); g.closePath(); g.fill(); } else g.fillRect(sx - 6, sy - 6, 12, 12); }
   // the three lanes
-  for (let l = 0; l < 3; l++){
+  for (let l = 0; l < LANE_Y.length; l++){
     const y = LANE_Y[l];
     g.fillStyle = th.laneDark; rr(g, -20, y + 2, W + 40, 16, 8); g.fill();
     g.fillStyle = th.lane; rr(g, -20, y - 2, W + 40, 14, 7); g.fill();
@@ -3710,7 +3720,7 @@ function drawTurtle(tu){
   const x = tu.x, y = LANE_Y[tu.lane]; if (x < -80 || x > W + 80) return;
   const st = Math.sin(tu.t * 9), bob = -Math.abs(Math.cos(tu.t * 9)) * 2.5;
   const skin = '#9be38c', skinD = '#6fc06a';
-  g.save(); g.translate(x, y - 2);
+  g.save(); g.translate(x, y - 2); g.scale(TSC(), TSC());
   g.fillStyle = 'rgba(0,0,0,.12)'; ell(g, 0, 4, 40, 5); g.fill();
   // stubby feet and a tiny tail
   g.fillStyle = skinD;
@@ -3815,7 +3825,7 @@ function renderTens(){
   if (lvl.heal){ const hx = lvl.heal.x, hy = LANE_Y[lvl.heal.lane] - 40 + Math.sin(t * 4) * 4; g.fillStyle = 'rgba(255,111,145,.25)'; circ(g, hx, hy, 24); g.fill(); heart(hx, hy, 14, true); }
   const inGame = state !== 'menu' && state !== 'levels';
   if (p && inGame && !p.hidden){
-    g.save(); g.translate(tensX(), p.y);
+    g.save(); g.translate(tensX(), p.y); g.scale(TSC(), TSC());
     if (state === 'dying'){ g.translate(0, -30); g.rotate(p.rot); g.translate(0, 30); }
     drawRaccoon(g, KNIGHTS[knightId], { phase:p.phase, air:p.laneT < 1, duck:p.duck, duckK:p.duckK || 0, t, cheer: p.cheer > 0 || state === 'win' || state === 'won', sad: p.sad > 0 || state === 'dying' });
     g.restore();
