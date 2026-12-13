@@ -3575,6 +3575,7 @@ function updateTens(dt, active){
     if (p.holdUsed !== input.t0){ p.holdUsed = input.t0; if (p.lane < 2){ p.from = p.lane; p.lane++; p.laneT = 0; sfx('boing'); } }
     else if (p.lane === 2) p.duck = true;
   }
+  p.duckK = Math.max(0, Math.min(1, (p.duckK || 0) + (p.duck ? 1 : -1) * dt / 0.14));
   const k = p.laneT, y0 = LANE_Y[p.from], y1 = LANE_Y[p.lane];
   p.y = y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * (y1 < y0 ? 50 : 20);
   const curLane = k < 0.5 ? p.from : p.lane, px = tensX();
@@ -3661,7 +3662,7 @@ function digitPath(c, ch){
     case '6': c.moveTo(0.2, -0.48); c.bezierCurveTo(-0.08, -0.4, -0.27, -0.12, -0.27, 0.22); c.moveTo(0.27, 0.22); c.ellipse(0, 0.22, 0.27, 0.28, 0, 0, Math.PI * 2); break;
     case '7': c.moveTo(-0.27, -0.5); c.lineTo(0.27, -0.5); c.lineTo(-0.06, 0.5); c.moveTo(-0.1, 0.0); c.lineTo(0.28, 0.0); break;
     case '8': c.moveTo(0.21, -0.27); c.ellipse(0, -0.27, 0.21, 0.23, 0, 0, Math.PI * 2); c.moveTo(0.26, 0.24); c.ellipse(0, 0.24, 0.26, 0.26, 0, 0, Math.PI * 2); break;
-    case '9': c.moveTo(0.23, -0.25); c.ellipse(-0.02, -0.25, 0.25, 0.25, 0, 0, Math.PI * 2); c.moveTo(0.23, -0.3); c.lineTo(0.23, 0.5); break;
+    case '9': c.moveTo(0.22, -0.3); c.bezierCurveTo(0.2, -0.55, -0.27, -0.56, -0.27, -0.25); c.bezierCurveTo(-0.27, 0.04, 0.2, 0.05, 0.22, -0.2); c.moveTo(0.22, -0.5); c.lineTo(0.22, 0.5); break;
     case '+': c.moveTo(-0.25, 0.05); c.lineTo(0.25, 0.05); c.moveTo(0, -0.2); c.lineTo(0, 0.3); break;
     case '=': c.moveTo(-0.24, -0.08); c.lineTo(0.24, -0.08); c.moveTo(-0.24, 0.18); c.lineTo(0.24, 0.18); break;
   }
@@ -3734,20 +3735,29 @@ function drawTurtle(tu){
   g.restore();
 }
 function drawRaccoon(c, k, o){
-  const s = Math.sin(o.phase), run = !o.air && !o.duck;
+  const dk = o.duckK != null ? o.duckK : (o.duck ? 1 : 0), ease = dk * dk * (3 - 2 * dk);
+  const s = Math.sin(o.phase), run = !o.air && ease < 0.3;
   const bob = run ? -Math.abs(Math.cos(o.phase)) * 3 : 0;
+  const drop = 12 * ease, lean = 0.42 * ease;
   c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
-  if (o.duck) c.scale(1.1, 0.62);
   if (o.cheer) c.translate(0, -Math.abs(Math.sin(o.t * 10)) * 10);
-  // bushy ringed tail
-  const tw = Math.sin(o.t * 6) * 0.15;
-  c.save(); c.translate(-10, -22 + bob); c.rotate(-0.5 + tw);
+  // bushy ringed tail, curled up when crouching
+  const tw = Math.sin(o.t * 6) * 0.15 * (1 - ease);
+  c.save(); c.translate(-10 - 2 * ease, -22 + bob + drop * 0.8); c.rotate(-0.5 + tw + 1.0 * ease);
   c.fillStyle = '#8a8f99'; ell(c, -14, -6, 15, 9); c.fill();
   c.fillStyle = '#3a3d45'; for (const xx of [-6, -16]){ c.beginPath(); c.ellipse(xx, -6, 3, 8.5, 0, 0, Math.PI * 2); c.fill(); }
   c.fillStyle = '#3a3d45'; ell(c, -27, -6, 4.5, 6); c.fill();
   c.restore();
-  // legs
+  // legs: straight when running, folded at the knee when crouching
   const leg = (hx, ang, back) => {
+    if (ease > 0.02){
+      const hy = -16 + bob + drop, fy = -2, d = fy - hy, L = 10, kx = Math.sqrt(Math.max(0, L * L - (d / 2) * (d / 2)));
+      const kneeX = hx + kx, kneeY = (hy + fy) / 2, fx = hx + (back ? -2 : 2) * ease;
+      c.strokeStyle = back ? '#6b6f79' : '#7d818b'; c.lineWidth = 9;
+      c.beginPath(); c.moveTo(hx, hy); c.lineTo(kneeX, kneeY); c.lineTo(fx, fy - 3); c.stroke();
+      c.fillStyle = '#3a3d45'; rr(c, fx - 5, fy - 5, 12, 6, 3); c.fill();
+      return;
+    }
     c.save(); c.translate(hx, -16 + bob); c.rotate(ang);
     c.fillStyle = back ? '#6b6f79' : '#7d818b'; rr(c, -5, -2, 10, 12, 4); c.fill();
     c.fillStyle = '#3a3d45'; rr(c, -5, 9, 12, 6, 3); c.fill();
@@ -3755,23 +3765,32 @@ function drawRaccoon(c, k, o){
   };
   const la = o.air ? 0.6 : s * 0.8;
   leg(-4, o.air ? 0.5 : -la, true); leg(4, o.air ? -0.7 : la, false);
-  c.translate(0, bob);
+  // upper body sinks down and leans forward around the hip
+  c.translate(0, bob + drop); c.translate(0, -16); c.rotate(lean); c.translate(0, 16);
   // shirt in the kid's colour with the letter
   c.fillStyle = k.color; rr(c, -11, -38, 22, 24, 8); c.fill();
   fitText(c, k.letter, 1, -26, 18, 13, k.ink || '#ffffff');
-  // raccoon ears behind the hair
-  for (const [ex, ey] of [[-5, -67], [10, -68]]){ c.fillStyle = '#7d818b'; circ(c, ex, ey, 6.5); c.fill(); c.fillStyle = '#3a3d45'; circ(c, ex, ey, 3.6); c.fill(); }
+  // head pulled in a little
+  c.translate(0, 4 * ease);
+  // raccoon ears behind the hair, flattened when crouching
+  for (const [ex, ey] of [[-5, -67], [10, -68]]){ c.save(); c.translate(ex, ey + 2 * ease); c.rotate(-0.6 * ease); c.scale(1, 1 - 0.35 * ease); c.fillStyle = '#7d818b'; circ(c, 0, 0, 6.5); c.fill(); c.fillStyle = '#3a3d45'; circ(c, 0, 0, 3.6); c.fill(); c.restore(); }
   drawHead(c, k, o);
   // the raccoon mask over the eyes, eyes drawn again on top
   const ey = k.face === 'long' ? -51 : -50;
   c.fillStyle = '#4a4d57'; c.beginPath(); c.ellipse(5.5, ey, 6.2, 5, -0.15, 0, Math.PI * 2); c.ellipse(13, ey, 5.6, 4.8, 0.15, 0, Math.PI * 2); c.fill();
   c.fillRect(5, ey - 3, 8, 4);
-  c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(6, ey, 2.8, 3.4, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.ellipse(12.5, ey, 2.7, 3.3, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#2a2440'; circ(c, 6.6, ey + 0.4, 1.8); c.fill(); circ(c, 13, ey + 0.4, 1.8); c.fill();
-  // arm
+  if (ease > 0.6){ // eyes squeezed shut
+    c.strokeStyle = '#ffffff'; c.lineWidth = 1.8;
+    for (const ex of [6, 12.5]){ c.beginPath(); c.moveTo(ex - 2.6, ey - 1.5); c.lineTo(ex + 0.4, ey + 0.5); c.lineTo(ex - 2.6, ey + 2); c.stroke(); }
+  } else {
+    c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(6, ey, 2.8, 3.4, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.ellipse(12.5, ey, 2.7, 3.3, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#2a2440'; circ(c, 6.6, ey + 0.4, 1.8); c.fill(); circ(c, 13, ey + 0.4, 1.8); c.fill();
+  }
+  c.translate(0, -4 * ease);
+  // arm: swinging when running, hugging the knees when crouching
   c.fillStyle = k.color;
   if (o.cheer){ rr(c, 4, -58, 7, 22, 3.5); c.fill(); c.fillStyle = SKIN; circ(c, 7.5, -59, 4); c.fill(); }
-  else { c.save(); c.translate(6, -34); c.rotate(run ? -s * 0.6 : 0.4); rr(c, -3.5, 0, 7, 15, 3.5); c.fill(); c.fillStyle = SKIN; circ(c, 0, 16, 3.6); c.fill(); c.restore(); }
+  else { c.save(); c.translate(6, -34); c.rotate((run ? -s * 0.6 : 0.4) * (1 - ease) - 0.9 * ease); rr(c, -3.5, 0, 7, 15, 3.5); c.fill(); c.fillStyle = SKIN; circ(c, 0, 16, 3.6); c.fill(); c.restore(); }
   c.restore();
 }
 function renderTens(){
@@ -3782,7 +3801,7 @@ function renderTens(){
   if (p && inGame && !p.hidden){
     g.save(); g.translate(tensX(), p.y);
     if (state === 'dying'){ g.translate(0, -30); g.rotate(p.rot); g.translate(0, 30); }
-    drawRaccoon(g, KNIGHTS[knightId], { phase:p.phase, air:p.laneT < 1, duck:p.duck, t, cheer: p.cheer > 0 || state === 'win' || state === 'won', sad: p.sad > 0 || state === 'dying' });
+    drawRaccoon(g, KNIGHTS[knightId], { phase:p.phase, air:p.laneT < 1, duck:p.duck, duckK:p.duckK || 0, t, cheer: p.cheer > 0 || state === 'win' || state === 'won', sad: p.sad > 0 || state === 'dying' });
     g.restore();
   }
   for (const f of lvl.fx){
