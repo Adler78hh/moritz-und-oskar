@@ -3491,7 +3491,7 @@ const TLEVELS = [
   { name:'Wolken-Meer', sub:'Die Schildkröten werden schneller', speed:240 },
   { name:'Sonnen-Berge', sub:'Flinke Schildkröten – gut überlegen!', speed:290 },
 ];
-const LANE_Y = [215, 335, 455], TILE_COLS = ['#ff5d6c', '#3f8cff', '#3fc46a', '#ffb020', '#b46cff', '#ff7ad1', '#20c0c0', '#8a6a4a', '#5a6a8a'];
+const LANE_Y = [215, 335, 455], TILE_COLS = ['#e8333f', '#2f6fe0', '#2fb35a', '#ffc21f', '#9b59d6', '#ff8a1f', '#16b6c6', '#ff6fb5', '#8a5a3a', '#6a7488'];
 const COIN = { gold:{ v:5, c:'#ffd23f', d:'#d99a1a', name:'Gold' }, silver:{ v:3, c:'#dfe6ef', d:'#9aa6b8', name:'Silber' }, bronze:{ v:2, c:'#e09a5a', d:'#a8642e', name:'Bronze' }, white:{ v:1, c:'#ffffff', d:'#b8c0cc', name:'Weiß' } };
 const TURTLE_COLS = ['#5fbf6a', '#3fa89a', '#8fbf4a', '#4f9fd0', '#b08a4a'];
 function buildTens(i){
@@ -3503,14 +3503,18 @@ const tensX = () => Math.round(W * 0.24);
 const frameSum = () => lvl.frame.reduce((a, f) => a + f.n, 0);
 function rnd(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
 function tensNumbers(){
-  const s = frameSum();
-  if (s === 0) return [rnd(1, 9), rnd(1, 9), rnd(1, 9)];
-  const ideal = 10 - s, big = [], small = [];
-  for (let n = ideal + 1; n <= 9; n++) big.push(n);
-  for (let n = 1; n < ideal; n++) small.push(n);
-  const pick = a => a[Math.floor(Math.random() * a.length)];
-  const over = big.length ? pick(big) : pick(small), under = small.length ? pick(small) : pick(big);
-  const nums = [ideal, over, under];
+  const s = frameSum(), pick = a => a[Math.floor(Math.random() * a.length)];
+  let nums;
+  if (s === 0) nums = [rnd(1, 9), rnd(1, 9), rnd(1, 9)];
+  else {
+    const ideal = 10 - s, big = [], small = [];
+    for (let n = ideal + 1; n <= 9; n++) big.push(n);
+    for (let n = 1; n < ideal; n++) small.push(n);
+    const over = big.length ? pick(big) : pick(small), under = small.length ? pick(small) : 0; // at 9 the zero must come
+    nums = [ideal, over, under];
+  }
+  // otherwise the zero turns up only very rarely
+  if (!nums.includes(0) && Math.random() < 0.05){ const k = s === 0 ? rnd(0, 2) : rnd(1, 2); nums[k] = 0; }
   for (let k = nums.length - 1; k > 0; k--){ const j = Math.floor(Math.random() * (k + 1)); [nums[k], nums[j]] = [nums[j], nums[k]]; }
   return nums;
 }
@@ -3522,7 +3526,7 @@ function spawnTurtles(){
 function tensCollect(tu){
   tu.got = true;
   const s = frameSum() + tu.n;
-  lvl.fx.push({ kind:'num', n:tu.n, x:tensX() + 20, y:LANE_Y[tu.lane] - 70, life:0.6, max:0.6 });
+  lvl.fx.push({ kind:'num', n:tu.n, ci:lvl.frame.length, x:tensX() + 20, y:LANE_Y[tu.lane] - 70, life:0.6, max:0.6 });
   if (s > 10){ // overfilled: everything tumbles out
     sfx('fall'); p.sad = 1.4;
     const fr = frameRect();
@@ -3538,7 +3542,7 @@ function tensCollect(tu){
   lvl.frame.push({ n: tu.n });
   if (s === 10){
     const parts = lvl.frame.length, kind = parts <= 2 ? 'gold' : parts === 3 ? 'silver' : parts === 4 ? 'bronze' : 'white';
-    lvl.fullT = 1.1; lvl.fullKind = kind; lvl.fullText = lvl.frame.map(f => f.n).join(' + ') + ' = 10';
+    lvl.fullT = 1.1; lvl.fullKind = kind; lvl.fullText = lvl.frame.map(f => f.n).join(' + ') + ' = 10'; lvl.fullCols = lvl.frame.map((f, fi) => TILE_COLS[fi % TILE_COLS.length]);
     p.cheer = 1.2; sfx('win');
     const fr = frameRect(); confetti(fr.x + fr.w / 2, fr.y + 40, 30);
     lvl.fx.push({ kind:'coin', coin:kind, x: fr.x + fr.w / 2, y: fr.y + 40, life:1.1, max:1.1 });
@@ -3592,10 +3596,10 @@ function drawTenFrame(){
   g.fillStyle = full ? COIN[lvl.fullKind].c : '#ffffff'; rr(g, fr.x, fr.y, fr.w, fr.h, 12); g.fill();
   g.strokeStyle = '#24305e'; g.lineWidth = 4; rr(g, fr.x, fr.y, fr.w, fr.h, 12); g.stroke();
   let ci = 0;
-  lvl.frame.forEach((f, fi) => { for (let k = 0; k < f.n; k++, ci++){ const c = cellPos(fr, ci); g.fillStyle = TILE_COLS[fi % TILE_COLS.length]; rr(g, c.x - fr.cs / 2 + 3, c.y - fr.cs / 2 + 3, fr.cs - 6, fr.cs - 6, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; rr(g, c.x - fr.cs / 2 + 6, c.y - fr.cs / 2 + 6, fr.cs - 16, 6, 3); g.fill(); } });
   g.strokeStyle = 'rgba(36,48,94,.35)'; g.lineWidth = 2;
-  for (let i = 0; i < 10; i++){ const c = cellPos(fr, i); rr(g, c.x - fr.cs / 2 + 2, c.y - fr.cs / 2 + 2, fr.cs - 4, fr.cs - 4, 8); g.stroke(); }
-  if (full){ g.globalAlpha = 0.95; outlinedText(lvl.fullText, W / 2, fr.y + fr.h + 26, 26, '#ffffff'); g.globalAlpha = 1; }
+  for (let i = 0; i < 10; i++){ const c = cellPos(fr, i); g.strokeRect(c.x - fr.cs / 2 + 1, c.y - fr.cs / 2 + 1, fr.cs - 2, fr.cs - 2); }
+  lvl.frame.forEach((f, fi) => { for (let k = 0; k < f.n; k++, ci++){ const c = cellPos(fr, ci); drawCounter(g, c.x, c.y, fr.cs / 2 - 4, TILE_COLS[fi % TILE_COLS.length]); } });
+  if (full) drawSchoolNum(g, lvl.fullText, W / 2, fr.y + fr.h + 28, 26, lvl.fullCols);
 }
 function drawCoin(x, y, r, kind, empty){
   if (empty){ g.strokeStyle = 'rgba(36,48,94,.35)'; g.lineWidth = 2.5; g.setLineDash([4, 4]); circ(g, x, y, r); g.stroke(); g.setLineDash([]); return; }
@@ -3636,25 +3640,97 @@ function drawTensBg(){
     g.fillStyle = th.laneHi; for (let x = -mod(lvl.scroll, 60); x < W; x += 60){ rr(g, x, y, 30, 4, 2); g.fill(); }
   }
 }
+/* round counters (Wendeplättchen) */
+function drawCounter(c, x, y, r, col){
+  c.fillStyle = shade(col, -0.35); circ(c, x, y + r * 0.12, r); c.fill();
+  c.fillStyle = col; circ(c, x, y, r); c.fill();
+  c.strokeStyle = shade(col, -0.25); c.lineWidth = Math.max(1.5, r * 0.12); circ(c, x, y, r * 0.78); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(x - r * 0.3, y - r * 0.35, r * 0.35, r * 0.18, -0.6, 0, Math.PI * 2); c.fill();
+}
+/* digits as written in German primary schools: 1 with up-stroke, open 4, crossed 7, 9 with straight stem */
+function digitPath(c, ch){
+  c.beginPath();
+  switch (ch){
+    case '0': c.ellipse(0, 0, 0.27, 0.5, 0, 0, Math.PI * 2); break;
+    case '1': c.moveTo(-0.2, -0.2); c.lineTo(0.08, -0.5); c.lineTo(0.08, 0.5); break;
+    case '2': c.moveTo(-0.25, -0.26); c.bezierCurveTo(-0.22, -0.58, 0.28, -0.57, 0.25, -0.22); c.bezierCurveTo(0.22, 0.02, -0.08, 0.24, -0.26, 0.5); c.lineTo(0.28, 0.5); break;
+    case '3': c.moveTo(-0.24, -0.36); c.bezierCurveTo(-0.12, -0.57, 0.27, -0.52, 0.22, -0.26); c.bezierCurveTo(0.19, -0.08, 0.05, -0.04, -0.06, -0.04);
+      c.bezierCurveTo(0.17, -0.04, 0.31, 0.07, 0.3, 0.24); c.bezierCurveTo(0.28, 0.54, -0.13, 0.58, -0.27, 0.36); break;
+    case '4': c.moveTo(-0.07, -0.5); c.lineTo(-0.27, 0.14); c.lineTo(0.29, 0.14); c.moveTo(0.15, -0.2); c.lineTo(0.15, 0.5); break;
+    case '5': c.moveTo(0.25, -0.5); c.lineTo(-0.17, -0.5); c.lineTo(-0.21, -0.04); c.bezierCurveTo(0.02, -0.2, 0.33, -0.08, 0.29, 0.2); c.bezierCurveTo(0.26, 0.56, -0.14, 0.56, -0.27, 0.36); break;
+    case '6': c.moveTo(0.2, -0.48); c.bezierCurveTo(-0.08, -0.4, -0.27, -0.12, -0.27, 0.22); c.moveTo(0.27, 0.22); c.ellipse(0, 0.22, 0.27, 0.28, 0, 0, Math.PI * 2); break;
+    case '7': c.moveTo(-0.27, -0.5); c.lineTo(0.27, -0.5); c.lineTo(-0.06, 0.5); c.moveTo(-0.1, 0.0); c.lineTo(0.28, 0.0); break;
+    case '8': c.moveTo(0.21, -0.27); c.ellipse(0, -0.27, 0.21, 0.23, 0, 0, Math.PI * 2); c.moveTo(0.26, 0.24); c.ellipse(0, 0.24, 0.26, 0.26, 0, 0, Math.PI * 2); break;
+    case '9': c.moveTo(0.23, -0.25); c.ellipse(-0.02, -0.25, 0.25, 0.25, 0, 0, Math.PI * 2); c.moveTo(0.23, -0.3); c.lineTo(0.23, 0.5); break;
+    case '+': c.moveTo(-0.25, 0.05); c.lineTo(0.25, 0.05); c.moveTo(0, -0.2); c.lineTo(0, 0.3); break;
+    case '=': c.moveTo(-0.24, -0.08); c.lineTo(0.24, -0.08); c.moveTo(-0.24, 0.18); c.lineTo(0.24, 0.18); break;
+  }
+}
+const glyphW = ch => ch === ' ' ? 0.16 : ch === '1' ? 0.5 : ch === '+' || ch === '=' ? 0.62 : 0.68;
+function drawDigit(c, ch, x, y, h, col, lw){
+  c.save(); c.translate(x, y); c.scale(h, h); digitPath(c, ch); c.restore();
+  c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.lineWidth = lw; c.stroke();
+}
+// a whole sum like "4 + 6 = 10": every term in its colour, dark outline around everything
+function drawSchoolNum(c, str, cx, cy, h, cols){
+  const gap = str.length > 2 ? 0.14 : 0, w = [...str].reduce((a, ch) => a + (glyphW(ch) + gap) * h, 0);
+  const lw = Math.max(3, h * 0.13);
+  for (const pass of [0, 1]){
+    let x = cx - w / 2, term = 0, afterEq = false;
+    for (const ch of str){
+      const gw = (glyphW(ch) + gap) * h;
+      if (ch === '+') term++;
+      if (ch === '=') afterEq = true;
+      if (ch !== ' '){
+        const col = pass === 0 ? '#24305e' : (/\d/.test(ch) && !afterEq && cols && cols[term]) || '#ffffff';
+        drawDigit(c, ch, x + gw / 2, cy, h, col, pass === 0 ? lw + h * 0.16 : lw);
+      }
+      x += gw;
+    }
+  }
+}
 function drawTurtle(tu){
   const x = tu.x, y = LANE_Y[tu.lane]; if (x < -80 || x > W + 80) return;
-  const st = Math.sin(tu.t * 9);
+  const st = Math.sin(tu.t * 9), bob = -Math.abs(Math.cos(tu.t * 9)) * 2.5;
+  const skin = '#9be38c', skinD = '#6fc06a';
   g.save(); g.translate(x, y - 2);
-  g.fillStyle = '#7fcf7a';
-  ell(g, -22 + st * 3, -6, 8, 6); g.fill(); ell(g, 18 - st * 3, -6, 8, 6); g.fill();
-  // head looking left
-  g.fillStyle = '#8fdc84'; ell(g, -40, -30, 14, 12); g.fill(); g.fillRect(-36, -30, 14, 12);
-  g.fillStyle = '#2a2440'; circ(g, -45, -33, 2.6); g.fill(); g.fillStyle = '#ffffff'; circ(g, -44.2, -34, 0.9); g.fill();
-  g.strokeStyle = '#2a2440'; g.lineWidth = 1.8; g.beginPath(); g.arc(-44, -27, 4, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
-  g.fillStyle = 'rgba(255,120,140,.45)'; circ(g, -38, -26, 2.6); g.fill();
-  // tall dome shell
-  g.fillStyle = shade(tu.col, -0.25); g.beginPath(); g.moveTo(-32, -8); g.quadraticCurveTo(-30, -84, 2, -86); g.quadraticCurveTo(34, -84, 34, -8); g.closePath(); g.fill();
-  g.fillStyle = tu.col; g.beginPath(); g.moveTo(-28, -10); g.quadraticCurveTo(-26, -80, 2, -82); g.quadraticCurveTo(30, -80, 30, -10); g.closePath(); g.fill();
-  g.strokeStyle = shade(tu.col, -0.3); g.lineWidth = 2; for (const yy of [-30, -54]){ g.beginPath(); g.moveTo(-26, yy); g.lineTo(30, yy); g.stroke(); }
-  g.fillStyle = '#e8d38a'; rr(g, -32, -12, 68, 8, 4); g.fill();
-  // the number plate
-  g.fillStyle = '#ffffff'; circ(g, 2, -48, 19); g.fill(); g.strokeStyle = '#24305e'; g.lineWidth = 3; circ(g, 2, -48, 19); g.stroke();
-  if (!tu.got){ g.fillStyle = '#24305e'; g.font = `800 30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(tu.n), 2, -46); }
+  g.fillStyle = 'rgba(0,0,0,.12)'; ell(g, 0, 4, 40, 5); g.fill();
+  // stubby feet and a tiny tail
+  g.fillStyle = skinD;
+  ell(g, -20 + st * 4, -4, 9, 7); g.fill(); ell(g, 20 - st * 4, -4, 9, 7); g.fill();
+  g.translate(0, bob);
+  g.fillStyle = skin; g.beginPath(); g.moveTo(32, -16); g.quadraticCurveTo(46, -14 + st * 2, 44, -8); g.quadraticCurveTo(38, -8, 30, -10); g.fill();
+  g.fillStyle = skin; ell(g, -12 - st * 4, -6, 9, 7.5); g.fill(); ell(g, 12 + st * 4, -6, 9, 7.5); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.35)'; for (const fx of [-12 - st * 4, 12 + st * 4]){ circ(g, fx - 3, -4, 1.6); g.fill(); circ(g, fx + 1, -3, 1.6); g.fill(); }
+  // round tall shell
+  const col = tu.col, dk = shade(col, -0.28);
+  g.fillStyle = dk; g.beginPath(); g.moveTo(-34, -10); g.bezierCurveTo(-36, -92, 38, -92, 36, -10); g.closePath(); g.fill();
+  g.fillStyle = col; g.beginPath(); g.moveTo(-30, -12); g.bezierCurveTo(-32, -86, 34, -86, 32, -12); g.closePath(); g.fill();
+  // soft scutes around the plate
+  g.fillStyle = shade(col, 0.18);
+  for (const [sx, sy, r] of [[-20, -30, 7], [24, -30, 7], [-17, -62, 6], [21, -62, 6], [2, -76, 5.5]]){ circ(g, sx, sy, r); g.fill(); }
+  g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(-14, -66, 5, 11, 0.5, 0, Math.PI * 2); g.fill();
+  // shell rim
+  g.fillStyle = '#ffe9a8'; rr(g, -36, -16, 74, 10, 5); g.fill();
+  g.fillStyle = '#f3cf72'; for (let i = 0; i < 5; i++){ circ(g, -27 + i * 14, -11, 2); g.fill(); }
+  // number plate
+  g.fillStyle = '#ffffff'; circ(g, 2, -46, 21); g.fill(); g.strokeStyle = '#24305e'; g.lineWidth = 3; circ(g, 2, -46, 21); g.stroke();
+  if (!tu.got) drawDigit(g, String(tu.n), 2, -46, 27, '#24305e', 4.6);
+  // big round head with huge eyes, looking left
+  const hb = Math.sin(tu.t * 9 + 1) * 1.5;
+  g.fillStyle = skin; g.fillRect(-40, -30 + hb, 14, 14);
+  g.fillStyle = skin; circ(g, -44, -32 + hb, 16); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.35)'; ell(g, -49, -43 + hb, 6, 3.5); g.fill();
+  const blink = (tu.t % 3.2) < 0.12;
+  for (const ex of [-52, -39]){
+    if (blink){ g.strokeStyle = '#2a2440'; g.lineWidth = 2.2; g.beginPath(); g.arc(ex, -34 + hb, 4, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); continue; }
+    g.fillStyle = '#ffffff'; ell(g, ex, -34 + hb, 5.6, 6.6); g.fill();
+    g.fillStyle = '#2a2440'; ell(g, ex - 1, -33 + hb, 4.2, 5.2); g.fill();
+    g.fillStyle = '#ffffff'; circ(g, ex - 2.4, -35.5 + hb, 1.8); g.fill(); circ(g, ex + 0.8, -31 + hb, 0.9); g.fill();
+  }
+  g.fillStyle = 'rgba(255,110,140,.55)'; ell(g, -57, -24 + hb, 4, 2.6); g.fill(); ell(g, -33, -24 + hb, 4, 2.6); g.fill();
+  g.strokeStyle = '#2a2440'; g.lineWidth = 1.8; g.lineCap = 'round';
+  g.beginPath(); g.arc(-48, -25 + hb, 2.6, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke(); g.beginPath(); g.arc(-43, -25 + hb, 2.6, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke();
   g.restore();
 }
 function drawRaccoon(c, k, o){
@@ -3700,8 +3776,7 @@ function drawRaccoon(c, k, o){
 }
 function renderTens(){
   drawTensBg();
-  const front = tu => p && p.duck && tu.lane === p.lane; // only a ducking kid is walked over
-  for (const tu of lvl.turtles) if (!front(tu)) drawTurtle(tu);
+  for (const tu of lvl.turtles) drawTurtle(tu); // the kid always runs in front of the turtles
   if (lvl.heal){ const hx = lvl.heal.x, hy = LANE_Y[lvl.heal.lane] - 40 + Math.sin(t * 4) * 4; g.fillStyle = 'rgba(255,111,145,.25)'; circ(g, hx, hy, 24); g.fill(); heart(hx, hy, 14, true); }
   const inGame = state !== 'menu' && state !== 'levels';
   if (p && inGame && !p.hidden){
@@ -3710,10 +3785,9 @@ function renderTens(){
     drawRaccoon(g, KNIGHTS[knightId], { phase:p.phase, air:p.laneT < 1, duck:p.duck, t, cheer: p.cheer > 0 || state === 'win' || state === 'won', sad: p.sad > 0 || state === 'dying' });
     g.restore();
   }
-  for (const tu of lvl.turtles) if (front(tu)) drawTurtle(tu);
   for (const f of lvl.fx){
     const k = 1 - f.life / f.max;
-    if (f.kind === 'num'){ const fr = frameRect(); const x = f.x + (fr.x + fr.w / 2 - f.x) * k, y = f.y + (fr.y + 20 - f.y) * k - Math.sin(k * Math.PI) * 60; outlinedText(String(f.n), x, y, 34, '#ffffff'); }
+    if (f.kind === 'num'){ const fr = frameRect(); const x = f.x + (fr.x + fr.w / 2 - f.x) * k, y = f.y + (fr.y + 20 - f.y) * k - Math.sin(k * Math.PI) * 60; drawSchoolNum(g, String(f.n), x, y, 34, [TILE_COLS[f.ci % TILE_COLS.length]]); }
     else if (f.kind === 'coin'){ const tx = 30, ty = 118 + lvl.coins.length * 38; drawCoin(f.x + (tx - f.x) * k, f.y + (ty - f.y) * k - Math.sin(k * Math.PI) * 80, 18 + (1 - k) * 8, f.coin, false); }
   }
   if (inGame){ drawTenFrame(); drawCoinColumn(); }
@@ -4699,7 +4773,7 @@ function drawParts(){
     if (q.kind === 'puff'){ g.fillStyle = `rgba(255,255,255,${0.85 * a})`; circ(g, x, q.y, q.size * (1.4 - a * 0.4)); g.fill(); }
     else if (q.kind === 'spark'){ g.fillStyle = q.color; g.globalAlpha = a; starPath(g, x, q.y, q.size * 1.6, q.size * 0.7); g.fill(); g.globalAlpha = 1; }
     else if (q.kind === 'ember'){ g.fillStyle = `rgba(255,${120 + 100 * a | 0},40,${a})`; circ(g, x, q.y, q.size * a); g.fill(); }
-    else if (q.kind === 'tile'){ g.save(); g.translate(x, q.y); g.rotate(q.rot); g.globalAlpha = Math.min(1, a * 2); g.fillStyle = q.color; rr(g, -q.size / 2, -q.size / 2, q.size, q.size, 6); g.fill(); g.restore(); }
+    else if (q.kind === 'tile'){ g.save(); g.globalAlpha = Math.min(1, a * 2); g.translate(x, q.y); g.scale(Math.cos(q.rot), 1); drawCounter(g, 0, 0, q.size / 2, q.color); g.restore(); }
     else if (q.kind === 'conf'){ g.save(); g.translate(x, q.y); g.rotate(q.rot); g.globalAlpha = Math.min(1, a * 2); g.fillStyle = q.color; g.fillRect(-q.size / 2, -q.size / 4, q.size, q.size / 2); g.restore(); }
   }
 }
@@ -4905,7 +4979,7 @@ const HOWTO = {
   jedi: 'Dein junger Jedi läuft von allein. <b>Kurz tippen</b>: springen. <b>2× schnell tippen</b>: Jedi-Rolle – du springst in der Luft noch einmal hoch und erreichst die hoch schwebenden Kristalle. In der Rolle bist du geschützt und rollst Roboter um. Bei der Landung holt eine Machtwelle Kristalle in der Nähe heran. Rollst du gleich wieder, gibt es eine Kette mit Bonus-Kristall! <b>Lang drücken</b>: stehen bleiben und das Laserschwert zum Schutzschild wirbeln. Es wirft Laserschüsse zurück.',
   party: 'Dein Geburtstagskind läuft von allein und dreht an den Gummibärchen-Wänden um. <b>Kurz tippen</b>: springen, auch durch die Waffelböden nach oben. <b>Lang drücken</b>: das Geschenk hochwerfen und die Riesen-Süßigkeit im Schokoboden umkippen. Bring das Geschenk ganz nach oben zum Geburtstagstisch!',
   ninja: 'Dein Ninja läuft von allein. <b>Kurz tippen</b>: springen. <b>Lang drücken</b> an einem Versteck (Kisten, Hausecke, Schattenwand): verstecken. <b>2× schnell tippen</b>: Salto rückwärts, um zu flüchten – im Salto sieht dich niemand. Lass dich nicht von den Wächtern mit Laterne sehen! Warte, bis sie vorbei sind, und schleich an schlafenden Wächtern vorbei. Wenn sie zucken, wachen sie gleich auf. Am Ende wartet ein Element-Meister: Hüpf über seine Geschosse, bei jedem Sprung fliegt ein Wurfstern. Triff ihn dreimal, wenn er müde ist!',
-  tens: 'Dein Zehnerfreund läuft von allein. <b>Kurz tippen</b>: eine Ebene hoch. <b>Lang drücken</b>: eine Ebene runter, ganz unten bückst du dich und die Schildkröten laufen über dich hinweg. Berührst du eine Schildkröte, fliegt ihre Zahl ins Zehnerfeld. Mach das Feld genau voll! Mit 2 Zahlen gibt es Gold, mit 3 Silber, mit 4 Bronze. Zu viel? Dann purzelt alles heraus. 10 Münzen schaffen das Level.',
+  tens: 'Dein Zehnerfreund läuft von allein. <b>Kurz tippen</b>: eine Ebene hoch. <b>Lang drücken</b>: eine Ebene runter, ganz unten bückst du dich und lässt die Schildkröten vorbeiziehen. Berührst du eine Schildkröte, fliegt ihre Zahl ins Zehnerfeld. Mach das Feld genau voll! Mit 2 Zahlen gibt es Gold, mit 3 Silber, mit 4 Bronze. Zu viel? Dann purzelt alles heraus. 10 Münzen schaffen das Level.',
   space: 'Dein Astronaut fliegt von allein. <b>Drücken</b>: nach oben schweben. <b>Loslassen</b>: langsam sinken. <b>Lang halten</b>: Schutzschild an. Er wirft Schüsse zurück und schubst Kometen weg.',
 };
 function syncProgress(){
