@@ -4384,6 +4384,19 @@ function drawSky(th){
     cloud(x, y, 0.7 + hash(i + 9) * 0.6);
   }
 }
+// classic six-colour rainbows far in the background (school levels)
+const RAINBOW = ['#e8333f', '#ff8a1f', '#ffd21f', '#2fb35a', '#2f6fe0', '#8a4fd0'];
+function drawRainbows(){
+  const span = 1100, par = 0.12;
+  for (let i = 0; i < 5; i++){
+    const x = mod(i * span * 0.62 + hash(i + 40) * 260 - cam * par, span * 3.1) - 300;
+    if (x < -320 || x > W + 320) continue;
+    const r = 210 + hash(i + 51) * 80, bw = r * 0.07, cy = 345 + hash(i + 77) * 20;
+    g.globalAlpha = 0.6; g.lineWidth = bw + 0.8; g.lineCap = 'butt';
+    RAINBOW.forEach((c, k) => { g.strokeStyle = c; g.beginPath(); g.arc(x, cy, r - k * bw, Math.PI, 0); g.stroke(); });
+    g.globalAlpha = 1;
+  }
+}
 function cloud(x, y, s){
   g.fillStyle = 'rgba(255,255,255,.92)';
   circ(g, x, y, 22 * s); g.fill(); circ(g, x + 26 * s, y - 10 * s, 26 * s); g.fill();
@@ -4904,7 +4917,7 @@ function render(){
   if (lvl.tens){ cam = 0; renderTens(); drawParts(); if (state !== 'menu' && state !== 'levels') drawHUD(); drawSchoolPops(); return; }
   if (lvl.space) renderSpace();
   else if (lvl.school){
-    drawSky(th); drawTown(th); drawNear(th); drawWater(th);
+    drawSky(th); drawRainbows(); drawTown(th); drawNear(th); drawWater(th);
     drawSchoolProps();
     drawTiles(th); drawSigns();
     drawSchoolGoal();
