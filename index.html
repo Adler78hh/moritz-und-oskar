@@ -1825,6 +1825,7 @@ function drawBahnhof(gx, yb){
   g.fillStyle = '#2f5a48'; g.beginPath(); g.moveTo(-18, 0); g.lineTo(-18, -48); g.arc(0, -48, 18, Math.PI, 0); g.lineTo(18, 0); g.closePath(); g.fill();
   g.fillStyle = '#1f4e9c'; rr(g, -52, -110, 104, 22, 4); g.fill();
   g.fillStyle = '#ffffff'; g.font = `800 15px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Bützow', 0, -98.5);
+  drawStationSign(470, -14);
   // platform and the track
   g.fillStyle = '#8b6a4a'; for (let i = 290; i < 1300; i += 18) g.fillRect(i, -6, 10, 6);
   g.fillStyle = '#7d8590'; g.fillRect(290, -9, 1010, 3);
@@ -1832,6 +1833,28 @@ function drawBahnhof(gx, yb){
     const k = Math.min(1, (t - lvl.winAt) / 2), e = 1 - Math.pow(1 - k, 3);
     drawTrain(320 + (1 - e) * 1000, 0);
   }
+  g.restore();
+}
+// the platform sign like the real one in Bützow: rainbow banner on top, big station name below
+function drawStationSign(sx, sy){
+  const w = 250, bh = 34, nh = 54, top = sy - 120;
+  g.save(); g.translate(sx, 0);
+  g.fillStyle = '#7d8590'; g.fillRect(-w / 2 + 22, top + bh + nh - 4, 7, sy - top - bh - nh + 4); g.fillRect(w / 2 - 29, top + bh + nh - 4, 7, sy - top - bh - nh + 4);
+  // banner
+  g.fillStyle = '#1e64c8'; g.fillRect(-w / 2, top, w, bh);
+  const cols = ['#e8333f', '#f0a028', '#ffd21f', '#2f9e4a', '#5ab4f0', '#8a4fd0'];
+  cols.forEach((c, k) => { const y = top + 4 + k * 4.4, l = 54 - k * 4; g.fillStyle = c; g.fillRect(-w / 2, y, l, 3); g.fillRect(w / 2 - l, y, l, 3); });
+  g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  const f1 = `500 10px ${FONT}`, f2 = `800 10px ${FONT}`, t1 = 'Bunt sind wir ', t2 = 'stärker.';
+  g.font = f1; const w1 = g.measureText(t1).width; g.font = f2; const w2 = g.measureText(t2).width;
+  const tx = -(w1 + w2 + 14) / 2, ty = top + bh / 2 + 1;
+  g.font = f1; g.fillText(t1, tx, ty); g.font = f2; g.fillText(t2, tx + w1, ty);
+  g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.beginPath(); const hx = tx + w1 + w2 + 8, hy = ty - 1;
+  g.moveTo(hx, hy + 6); g.bezierCurveTo(hx - 9, hy, hx - 6, hy - 7, hx, hy - 3); g.bezierCurveTo(hx + 6, hy - 7, hx + 9, hy, hx, hy + 6); g.stroke();
+  g.strokeStyle = '#e8333f'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(tx + w1 - 16, top + bh - 6); g.lineTo(tx + w1 - 4, top + bh - 6); g.stroke();
+  // name board
+  g.fillStyle = '#244d93'; g.fillRect(-w / 2, top + bh, w, nh);
+  g.fillStyle = '#e9edf3'; g.font = `600 34px Arial, Helvetica, sans-serif`; g.textAlign = 'left'; g.fillText('Bützow', -w / 2 + 16, top + bh + nh / 2 + 2);
   g.restore();
 }
 function drawSchule(gx, yb){ // the half-timbered school: the grand finale
