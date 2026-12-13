@@ -193,6 +193,7 @@ h2{margin:0;font-weight:800;font-size:clamp(26px,4.6vw,38px);line-height:1.05;te
       <button class="role" data-mode="school" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 22 5 7.5h14z" fill="#ffd447"/><path d="M5 7.5c1-3 3-4.5 7-4.5s6 1.5 7 4.5" fill="#ffffff"/><path d="M8.5 13.5h7M10 17h4"/></svg>Schulkind</button>
       <button class="role" data-mode="jedi" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M6 19 18 5" stroke="#9cc0ff" stroke-width="5"/><path d="M6 19 18 5" stroke="#ffffff" stroke-width="2"/><path d="M4 21l3.5-3.5" stroke="currentColor" stroke-width="3.4"/></svg>Junger Jedi</button>
       <button class="role" data-mode="ninja" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.4 7.1L21.5 12l-7.1 2.4L12 21.5l-2.4-7.1L2.5 12l7.1-2.4z" fill="#cfd6e3" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>Ninja</button>
+      <button class="role" data-mode="tens" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="6.5" cy="7" r="3.5" fill="#8a8f99" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="7" r="3.5" fill="#8a8f99" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="13.5" r="8" fill="#c9cdd6" stroke="currentColor" stroke-width="1.8"/><path d="M5 12.5c2-2 5-2 7 0 2-2 5-2 7 0-1 2.5-3 3-5 2-1 1-3 1-4 0-2 1-4 .5-5-2z" fill="#3a3d45"/><circle cx="12" cy="17" r="1.6" fill="#3a3d45"/></svg>Zehnerfreunde</button>
     </div>
     <p class="lead">Und wer spielt?</p>
     <div class="cards">
@@ -266,6 +267,7 @@ function roleLabel(k, m){
   if (m === 'space') return `${art} ${adj} ${f ? 'Astronautin' : 'Astronaut'}`;
   if (m === 'jedi') return `${art} ${adj} junge Jedi`;
   if (m === 'ninja') return `${art} ${adj} Ninja`;
+  if (m === 'tens') return `${art} ${adj} ${f ? 'Zehnerfreundin' : 'Zehnerfreund'}`;
   return `${art} ${adj} ${f ? 'Ritterin' : 'Ritter'}`;
 }
 
@@ -359,7 +361,7 @@ const bestFor = (m, i, id) => (profiles[id || knightId].best || {})[m + '-' + i]
 let newRecord = false;
 function recordWin(m, i, count){
   count = Math.min(count, GOAL_POINTS);
-  const pr = prof(), L = m === 'space' ? SLEVELS : m === 'school' ? KLEVELS : m === 'jedi' ? JLEVELS : m === 'party' ? PLEVELS : m === 'ninja' ? NLEVELS : LEVELS;
+  const pr = prof(), L = m === 'space' ? SLEVELS : m === 'school' ? KLEVELS : m === 'jedi' ? JLEVELS : m === 'party' ? PLEVELS : m === 'ninja' ? NLEVELS : m === 'tens' ? TLEVELS : LEVELS;
   pr.unlocked[m] = Math.max(unlockedFor(m), Math.min(L.length, i + 2));
   if (!pr.best) pr.best = {};
   const prev = pr.best[m + '-' + i];
@@ -367,7 +369,7 @@ function recordWin(m, i, count){
   if (newRecord) pr.best[m + '-' + i] = count;
   save('profiles', profiles);
 }
-if (!['space', 'school', 'jedi', 'party', 'ninja'].includes(mode)) mode = 'knight';
+if (!['space', 'school', 'jedi', 'party', 'ninja', 'tens'].includes(mode)) mode = 'knight';
 if (!KNIGHTS[knightId]) knightId = 'moritz';
 
 /* ---------- sound ---------- */
@@ -514,7 +516,7 @@ function buildLevel(i, m){
     boss: ninja ? { active:false, done:false, hits:0, state:'wait', timer:0, x:0, oy:0, vy:0, t:0, fightT:0, shots:[], stars:[], flash:0 } : null };
 }
 let lvl = buildLevel(0);
-const LV = () => mode === 'space' ? SLEVELS : mode === 'school' ? KLEVELS : mode === 'jedi' ? JLEVELS : mode === 'party' ? PLEVELS : mode === 'ninja' ? NLEVELS : LEVELS;
+const LV = () => mode === 'space' ? SLEVELS : mode === 'school' ? KLEVELS : mode === 'jedi' ? JLEVELS : mode === 'party' ? PLEVELS : mode === 'ninja' ? NLEVELS : mode === 'tens' ? TLEVELS : LEVELS;
 function tileAt(c, r){
   if (r < 0) return ' ';
   if (c < 0 || c >= lvl.cols) return r >= 9 ? '#' : ' ';
@@ -2786,6 +2788,7 @@ function startLevel(i){
   lvlIndex = i;
   if (mode === 'space'){ lvl = buildSpace(i); p = newAstro(); }
   else if (mode === 'party'){ lvl = buildParty(i); p = newPartyPlayer(); partyCamera(0, true); for (const k of [2, 4]) spawnRoller(k); }
+  else if (mode === 'tens'){ lvl = buildTens(i); p = newTensPlayer(); }
   else { lvl = buildLevel(i, mode); p = newPlayer(60, GY); }
   cp = { x:60, y:GY };
   hearts = 3; got = 0; projs = []; parts = []; playT = 0;
@@ -3470,6 +3473,252 @@ function drawNinjaHUD(){
   if (state === 'win') outlinedText(`${masterTitle(KNIGHTS[knightId], lvl.i)}!`, W / 2, H * 0.28, 58 + Math.sin(t * 4) * 3, NBOSS[lvl.i].light);
 }
 
+/* =====================================================================
+   ZEHNERFREUNDE: three lanes, the raccoon kid runs by itself. Tap = up one
+   lane, hold = down one lane (on the lowest lane: duck, the turtles walk
+   over you). Turtles come in threes with numbers on their shells; touching
+   one takes its number into the ten frame. Exactly ten = a coin (gold for
+   two numbers, silver three, bronze four, white more). Too much = the tiles
+   tumble out and a heart is lost. Ten coins finish the level.
+   ===================================================================== */
+const TTHEMES = [
+  { name:'candy', skyTop:'#ffd6ec', skyBot:'#fff4d6', shapes:['#ff9ecb', '#9be7d8', '#ffe27a', '#c3a6ff', '#ffb38a'], lane:'#7ad1c0', laneDark:'#4fa898', laneHi:'#b8f0e6' },
+  { name:'ocean', skyTop:'#7f6bd8', skyBot:'#9fe3f0', shapes:['#5fd4e8', '#b48cff', '#ff8fc8', '#7cf0b0', '#ffe36b'], lane:'#ff9fc8', laneDark:'#d9679c', laneHi:'#ffd0e4' },
+  { name:'sunset', skyTop:'#ff8a5c', skyBot:'#ffe08a', shapes:['#ff5d8f', '#8f6bff', '#ffd23f', '#3fd0c4', '#ff9f43'], lane:'#8f7bff', laneDark:'#6352c9', laneHi:'#c9beff' },
+];
+const TLEVELS = [
+  { name:'Bonbon-Land', sub:'Langsame Schildkröten und bunte Formen', speed:190 },
+  { name:'Wolken-Meer', sub:'Die Schildkröten werden schneller', speed:240 },
+  { name:'Sonnen-Berge', sub:'Flinke Schildkröten – gut überlegen!', speed:290 },
+];
+const LANE_Y = [215, 335, 455], TILE_COLS = ['#ff5d6c', '#3f8cff', '#3fc46a', '#ffb020', '#b46cff', '#ff7ad1', '#20c0c0', '#8a6a4a', '#5a6a8a'];
+const COIN = { gold:{ v:5, c:'#ffd23f', d:'#d99a1a', name:'Gold' }, silver:{ v:3, c:'#dfe6ef', d:'#9aa6b8', name:'Silber' }, bronze:{ v:2, c:'#e09a5a', d:'#a8642e', name:'Bronze' }, white:{ v:1, c:'#ffffff', d:'#b8c0cc', name:'Weiß' } };
+const TURTLE_COLS = ['#5fbf6a', '#3fa89a', '#8fbf4a', '#4f9fd0', '#b08a4a'];
+function buildTens(i){
+  return { tens:true, mode:'tens', i, th:TTHEMES[i], L:TLEVELS[i], width:4000, totalStars:GOAL_POINTS, scroll:0,
+    frame:[], coins:[], turtles:[], groupDone:true, spawnT:0.6, heal:null, healGiven:false, fx:[], pops:[], fullT:0, signs:[], cps:[], enemies:[], stars:[] };
+}
+function newTensPlayer(){ return { x:0, y:LANE_Y[1], w:28, h:60, lane:1, from:1, laneT:1, duck:false, phase:0, inv:0, hidden:false, rot:0, vy:0, cheer:0, sad:0, holdUsed:-1, jumpBuf:0, freeze:0 }; }
+const tensX = () => Math.round(W * 0.24);
+const frameSum = () => lvl.frame.reduce((a, f) => a + f.n, 0);
+function rnd(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
+function tensNumbers(){
+  const s = frameSum();
+  if (s === 0) return [rnd(1, 9), rnd(1, 9), rnd(1, 9)];
+  const ideal = 10 - s, big = [], small = [];
+  for (let n = ideal + 1; n <= 9; n++) big.push(n);
+  for (let n = 1; n < ideal; n++) small.push(n);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const over = big.length ? pick(big) : pick(small), under = small.length ? pick(small) : pick(big);
+  const nums = [ideal, over, under];
+  for (let k = nums.length - 1; k > 0; k--){ const j = Math.floor(Math.random() * (k + 1)); [nums[k], nums[j]] = [nums[j], nums[k]]; }
+  return nums;
+}
+function spawnTurtles(){
+  const nums = tensNumbers();
+  lvl.turtles = nums.map((n, lane) => ({ lane, n, x: W + 60 + lane * 6, got:false, t:Math.random() * 3, col: TURTLE_COLS[(lane + lvl.coins.length) % TURTLE_COLS.length] }));
+  if (!lvl.healGiven && lvl.coins.length >= 3 && hearts < 3){ lvl.healGiven = true; lvl.heal = { lane: rnd(0, 2), x: W + 360 }; }
+}
+function tensCollect(tu){
+  tu.got = true;
+  const s = frameSum() + tu.n;
+  lvl.fx.push({ kind:'num', n:tu.n, x:tensX() + 20, y:LANE_Y[tu.lane] - 70, life:0.6, max:0.6 });
+  if (s > 10){ // overfilled: everything tumbles out
+    sfx('fall'); p.sad = 1.4;
+    const fr = frameRect();
+    lvl.frame.forEach((f, fi) => { for (let k = 0; k < f.n; k++){ const ci = lvl.frame.slice(0, fi).reduce((a, q) => a + q.n, 0) + k; const c = cellPos(fr, ci); addPart({ kind:'tile', x:c.x, y:c.y, vx:(Math.random() - .5) * 220, vy:-200 - Math.random() * 200, life:1.4, max:1.4, g:900, size:fr.cs - 6, color:TILE_COLS[fi % TILE_COLS.length], rot:0 }); } });
+    for (let k = 0; k < tu.n; k++) addPart({ kind:'tile', x:fr.x + fr.w / 2, y:fr.y + 30, vx:(Math.random() - .5) * 260, vy:-250 - Math.random() * 150, life:1.4, max:1.4, g:900, size:fr.cs - 6, color:TILE_COLS[lvl.frame.length % TILE_COLS.length], rot:0 });
+    lvl.frame = [];
+    lvl.pops.push({ x: tensX() + 20, y: p.y - 110, txt:'Oh nein!', life:1.6 });
+    hearts--; sfx('hurt');
+    if (hearts <= 0){ state = 'dying'; p.vy = -650; endT = 1.4; sfx('over'); }
+    return;
+  }
+  sfx('star');
+  lvl.frame.push({ n: tu.n });
+  if (s === 10){
+    const parts = lvl.frame.length, kind = parts <= 2 ? 'gold' : parts === 3 ? 'silver' : parts === 4 ? 'bronze' : 'white';
+    lvl.fullT = 1.1; lvl.fullKind = kind; lvl.fullText = lvl.frame.map(f => f.n).join(' + ') + ' = 10';
+    p.cheer = 1.2; sfx('win');
+    const fr = frameRect(); confetti(fr.x + fr.w / 2, fr.y + 40, 30);
+    lvl.fx.push({ kind:'coin', coin:kind, x: fr.x + fr.w / 2, y: fr.y + 40, life:1.1, max:1.1 });
+  }
+}
+function tensFinishCoin(){
+  const kind = lvl.fullKind;
+  lvl.coins.push(kind); got += COIN[kind].v; lvl.frame = [];
+  lvl.pops.push({ x: tensX() + 30, y: p.y - 110, txt: kind === 'gold' ? 'Super!' : kind === 'silver' ? 'Toll!' : 'Geschafft!', life:1.3 });
+  if (lvl.coins.length >= 10){ state = 'win'; endT = 2.8; recordWin('tens', lvlIndex, got); confetti(W / 2, 120, 80); }
+}
+function updateTens(dt, active){
+  const L = lvl.L, sp = active ? L.speed : 120;
+  lvl.scroll += (active ? 160 : 80) * dt;
+  for (const f of lvl.fx) f.life -= dt; lvl.fx = lvl.fx.filter(f => f.life > 0);
+  for (const q of lvl.pops){ q.life -= dt; q.y -= 40 * dt; } lvl.pops = lvl.pops.filter(q => q.life > 0);
+  if (lvl.fullT > 0 && active){ lvl.fullT -= dt; if (lvl.fullT <= 0) tensFinishCoin(); }
+  // turtles walk in from the right
+  if (!lvl.turtles.length || lvl.turtles.every(tu => tu.x < -80)){ lvl.spawnT -= dt; if (lvl.spawnT <= 0 && (active || state === 'menu' || state === 'levels' || state === 'ready')){ spawnTurtles(); lvl.spawnT = 0.5; } }
+  for (const tu of lvl.turtles){ tu.x -= sp * dt; tu.t += dt; }
+  if (lvl.heal){ lvl.heal.x -= sp * dt; if (lvl.heal.x < -60) lvl.heal = null; }
+  if (!p || !active) return;
+  // the kid: lanes, ducking
+  const heldT = input.down ? now() - input.t0 : 0;
+  p.phase += dt * 11; if (p.cheer > 0) p.cheer -= dt; if (p.sad > 0) p.sad -= dt;
+  if (p.laneT < 1){ p.laneT = Math.min(1, p.laneT + dt / 0.32); }
+  if (p.jumpBuf > 0 && p.laneT >= 1){ if (p.lane > 0){ p.from = p.lane; p.lane--; p.laneT = 0; sfx('jump'); } p.jumpBuf = 0; }
+  p.duck = false;
+  if (input.down && heldT >= HOLD && p.laneT >= 1){
+    if (p.holdUsed !== input.t0){ p.holdUsed = input.t0; if (p.lane < 2){ p.from = p.lane; p.lane++; p.laneT = 0; sfx('boing'); } }
+    else if (p.lane === 2) p.duck = true;
+  }
+  const k = p.laneT, y0 = LANE_Y[p.from], y1 = LANE_Y[p.lane];
+  p.y = y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * (y1 < y0 ? 50 : 20);
+  const curLane = k < 0.5 ? p.from : p.lane, px = tensX();
+  if (lvl.fullT <= 0){
+    for (const tu of lvl.turtles){
+      if (tu.got || tu.lane !== curLane || Math.abs(tu.x - px) > 38) continue;
+      if (p.duck && tu.lane === 2) continue;
+      tensCollect(tu); if (state !== 'play') return;
+    }
+  }
+  if (lvl.heal && lvl.heal.lane === curLane && Math.abs(lvl.heal.x - px) < 40){ lvl.heal = null; if (hearts < 3) hearts++; sfx('heal'); sparkle(px, p.y - 40, '#ff6f91', 16); }
+}
+
+/* ---------- drawing ---------- */
+function frameRect(){ const cs = Math.min(40, (W - 300) / 11), w = cs * 10 + 24 + 16; return { x: W / 2 - w / 2, y: 10, w, h: cs + 16, cs }; }
+function cellPos(fr, i){ return { x: fr.x + 8 + i * fr.cs + (i >= 5 ? 24 : 0) + fr.cs / 2, y: fr.y + 8 + fr.cs / 2 }; }
+function drawTenFrame(){
+  const fr = frameRect(), full = lvl.fullT > 0;
+  g.fillStyle = full ? COIN[lvl.fullKind].c : '#ffffff'; rr(g, fr.x, fr.y, fr.w, fr.h, 12); g.fill();
+  g.strokeStyle = '#24305e'; g.lineWidth = 4; rr(g, fr.x, fr.y, fr.w, fr.h, 12); g.stroke();
+  let ci = 0;
+  lvl.frame.forEach((f, fi) => { for (let k = 0; k < f.n; k++, ci++){ const c = cellPos(fr, ci); g.fillStyle = TILE_COLS[fi % TILE_COLS.length]; rr(g, c.x - fr.cs / 2 + 3, c.y - fr.cs / 2 + 3, fr.cs - 6, fr.cs - 6, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; rr(g, c.x - fr.cs / 2 + 6, c.y - fr.cs / 2 + 6, fr.cs - 16, 6, 3); g.fill(); } });
+  g.strokeStyle = 'rgba(36,48,94,.35)'; g.lineWidth = 2;
+  for (let i = 0; i < 10; i++){ const c = cellPos(fr, i); rr(g, c.x - fr.cs / 2 + 2, c.y - fr.cs / 2 + 2, fr.cs - 4, fr.cs - 4, 8); g.stroke(); }
+  if (full){ g.globalAlpha = 0.95; outlinedText(lvl.fullText, W / 2, fr.y + fr.h + 26, 26, '#ffffff'); g.globalAlpha = 1; }
+}
+function drawCoin(x, y, r, kind, empty){
+  if (empty){ g.strokeStyle = 'rgba(36,48,94,.35)'; g.lineWidth = 2.5; g.setLineDash([4, 4]); circ(g, x, y, r); g.stroke(); g.setLineDash([]); return; }
+  const c = COIN[kind];
+  g.fillStyle = c.d; circ(g, x, y + 2, r); g.fill();
+  const gr = g.createRadialGradient(x - r * 0.4, y - r * 0.4, 1, x, y, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, c.c); gr.addColorStop(1, c.d);
+  g.fillStyle = gr; circ(g, x, y, r); g.fill(); g.strokeStyle = '#24305e'; g.lineWidth = 2; circ(g, x, y, r); g.stroke();
+  g.fillStyle = '#24305e'; g.font = `800 ${Math.round(r * 1.1)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(c.v), x, y + 1);
+}
+function drawCoinColumn(){
+  for (let i = 0; i < 10; i++){ const y = 118 + i * 38; drawCoin(30, y, 15, lvl.coins[i], i >= lvl.coins.length); }
+}
+function drawTensBg(){
+  const th = lvl.th, gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, th.skyTop); gr.addColorStop(1, th.skyBot);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // layers of floating shapes: circles, triangles, squares, rectangles
+  const layer = (par, n, base, size, alpha) => {
+    for (let i = 0; i < n; i++){
+      const span = W + 400, sx = mod(hash(i * 31 + base) * span - lvl.scroll * par, span) - 200, sy = base + hash(i * 7 + base) * 120, s = size * (0.6 + hash(i * 3 + base) * 0.8);
+      const col = th.shapes[i % th.shapes.length], kind = Math.floor(hash(i * 11 + base) * 4);
+      g.globalAlpha = alpha; g.fillStyle = col;
+      if (kind === 0){ circ(g, sx, sy, s * 0.6); g.fill(); }
+      else if (kind === 1){ g.beginPath(); g.moveTo(sx - s * 0.7, sy + s * 0.5); g.lineTo(sx, sy - s * 0.7); g.lineTo(sx + s * 0.7, sy + s * 0.5); g.closePath(); g.fill(); }
+      else if (kind === 2){ g.save(); g.translate(sx, sy); g.rotate(hash(i + base) * 1.2 + Math.sin(t * 0.5 + i) * 0.1); g.fillRect(-s * 0.5, -s * 0.5, s, s); g.restore(); }
+      else { rr(g, sx - s * 0.3, sy - s * 0.9, s * 0.6, s * 1.8, s * 0.15); g.fill(); }
+    }
+    g.globalAlpha = 1;
+  };
+  layer(0.15, 14, 60, 90, 0.35);
+  layer(0.35, 12, 170, 70, 0.55);
+  // big friendly ground hills made of half circles
+  for (let i = 0; i < 8; i++){ const span = W + 500, sx = mod(i * 260 - lvl.scroll * 0.5, span) - 250; g.fillStyle = th.shapes[(i + 2) % th.shapes.length]; g.globalAlpha = 0.5; g.beginPath(); g.arc(sx, H + 40, 170 + (i % 3) * 40, Math.PI, 0); g.fill(); g.globalAlpha = 1; }
+  // the three lanes
+  for (let l = 0; l < 3; l++){
+    const y = LANE_Y[l];
+    g.fillStyle = th.laneDark; rr(g, -20, y + 2, W + 40, 16, 8); g.fill();
+    g.fillStyle = th.lane; rr(g, -20, y - 2, W + 40, 14, 7); g.fill();
+    g.fillStyle = th.laneHi; for (let x = -mod(lvl.scroll, 60); x < W; x += 60){ rr(g, x, y, 30, 4, 2); g.fill(); }
+  }
+}
+function drawTurtle(tu){
+  const x = tu.x, y = LANE_Y[tu.lane]; if (x < -80 || x > W + 80) return;
+  const st = Math.sin(tu.t * 9);
+  g.save(); g.translate(x, y - 2);
+  g.fillStyle = '#7fcf7a';
+  ell(g, -22 + st * 3, -6, 8, 6); g.fill(); ell(g, 18 - st * 3, -6, 8, 6); g.fill();
+  // head looking left
+  g.fillStyle = '#8fdc84'; ell(g, -40, -30, 14, 12); g.fill(); g.fillRect(-36, -30, 14, 12);
+  g.fillStyle = '#2a2440'; circ(g, -45, -33, 2.6); g.fill(); g.fillStyle = '#ffffff'; circ(g, -44.2, -34, 0.9); g.fill();
+  g.strokeStyle = '#2a2440'; g.lineWidth = 1.8; g.beginPath(); g.arc(-44, -27, 4, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
+  g.fillStyle = 'rgba(255,120,140,.45)'; circ(g, -38, -26, 2.6); g.fill();
+  // tall dome shell
+  g.fillStyle = shade(tu.col, -0.25); g.beginPath(); g.moveTo(-32, -8); g.quadraticCurveTo(-30, -84, 2, -86); g.quadraticCurveTo(34, -84, 34, -8); g.closePath(); g.fill();
+  g.fillStyle = tu.col; g.beginPath(); g.moveTo(-28, -10); g.quadraticCurveTo(-26, -80, 2, -82); g.quadraticCurveTo(30, -80, 30, -10); g.closePath(); g.fill();
+  g.strokeStyle = shade(tu.col, -0.3); g.lineWidth = 2; for (const yy of [-30, -54]){ g.beginPath(); g.moveTo(-26, yy); g.lineTo(30, yy); g.stroke(); }
+  g.fillStyle = '#e8d38a'; rr(g, -32, -12, 68, 8, 4); g.fill();
+  // the number plate
+  g.fillStyle = '#ffffff'; circ(g, 2, -48, 19); g.fill(); g.strokeStyle = '#24305e'; g.lineWidth = 3; circ(g, 2, -48, 19); g.stroke();
+  if (!tu.got){ g.fillStyle = '#24305e'; g.font = `800 30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(tu.n), 2, -46); }
+  g.restore();
+}
+function drawRaccoon(c, k, o){
+  const s = Math.sin(o.phase), run = !o.air && !o.duck;
+  const bob = run ? -Math.abs(Math.cos(o.phase)) * 3 : 0;
+  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+  if (o.duck) c.scale(1.1, 0.62);
+  if (o.cheer) c.translate(0, -Math.abs(Math.sin(o.t * 10)) * 10);
+  // bushy ringed tail
+  const tw = Math.sin(o.t * 6) * 0.15;
+  c.save(); c.translate(-10, -22 + bob); c.rotate(-0.5 + tw);
+  c.fillStyle = '#8a8f99'; ell(c, -14, -6, 15, 9); c.fill();
+  c.fillStyle = '#3a3d45'; for (const xx of [-6, -16]){ c.beginPath(); c.ellipse(xx, -6, 3, 8.5, 0, 0, Math.PI * 2); c.fill(); }
+  c.fillStyle = '#3a3d45'; ell(c, -27, -6, 4.5, 6); c.fill();
+  c.restore();
+  // legs
+  const leg = (hx, ang, back) => {
+    c.save(); c.translate(hx, -16 + bob); c.rotate(ang);
+    c.fillStyle = back ? '#6b6f79' : '#7d818b'; rr(c, -5, -2, 10, 12, 4); c.fill();
+    c.fillStyle = '#3a3d45'; rr(c, -5, 9, 12, 6, 3); c.fill();
+    c.restore();
+  };
+  const la = o.air ? 0.6 : s * 0.8;
+  leg(-4, o.air ? 0.5 : -la, true); leg(4, o.air ? -0.7 : la, false);
+  c.translate(0, bob);
+  // shirt in the kid's colour with the letter
+  c.fillStyle = k.color; rr(c, -11, -38, 22, 24, 8); c.fill();
+  fitText(c, k.letter, 1, -26, 18, 13, k.ink || '#ffffff');
+  // raccoon ears behind the hair
+  for (const [ex, ey] of [[-5, -67], [10, -68]]){ c.fillStyle = '#7d818b'; circ(c, ex, ey, 6.5); c.fill(); c.fillStyle = '#3a3d45'; circ(c, ex, ey, 3.6); c.fill(); }
+  drawHead(c, k, o);
+  // the raccoon mask over the eyes, eyes drawn again on top
+  const ey = k.face === 'long' ? -51 : -50;
+  c.fillStyle = '#4a4d57'; c.beginPath(); c.ellipse(5.5, ey, 6.2, 5, -0.15, 0, Math.PI * 2); c.ellipse(13, ey, 5.6, 4.8, 0.15, 0, Math.PI * 2); c.fill();
+  c.fillRect(5, ey - 3, 8, 4);
+  c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(6, ey, 2.8, 3.4, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.ellipse(12.5, ey, 2.7, 3.3, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#2a2440'; circ(c, 6.6, ey + 0.4, 1.8); c.fill(); circ(c, 13, ey + 0.4, 1.8); c.fill();
+  // arm
+  c.fillStyle = k.color;
+  if (o.cheer){ rr(c, 4, -58, 7, 22, 3.5); c.fill(); c.fillStyle = SKIN; circ(c, 7.5, -59, 4); c.fill(); }
+  else { c.save(); c.translate(6, -34); c.rotate(run ? -s * 0.6 : 0.4); rr(c, -3.5, 0, 7, 15, 3.5); c.fill(); c.fillStyle = SKIN; circ(c, 0, 16, 3.6); c.fill(); c.restore(); }
+  c.restore();
+}
+function renderTens(){
+  drawTensBg();
+  const front = tu => p && p.duck && tu.lane === p.lane; // only a ducking kid is walked over
+  for (const tu of lvl.turtles) if (!front(tu)) drawTurtle(tu);
+  if (lvl.heal){ const hx = lvl.heal.x, hy = LANE_Y[lvl.heal.lane] - 40 + Math.sin(t * 4) * 4; g.fillStyle = 'rgba(255,111,145,.25)'; circ(g, hx, hy, 24); g.fill(); heart(hx, hy, 14, true); }
+  const inGame = state !== 'menu' && state !== 'levels';
+  if (p && inGame && !p.hidden){
+    g.save(); g.translate(tensX(), p.y);
+    if (state === 'dying'){ g.translate(0, -30); g.rotate(p.rot); g.translate(0, 30); }
+    drawRaccoon(g, KNIGHTS[knightId], { phase:p.phase, air:p.laneT < 1, duck:p.duck, t, cheer: p.cheer > 0 || state === 'win' || state === 'won', sad: p.sad > 0 || state === 'dying' });
+    g.restore();
+  }
+  for (const tu of lvl.turtles) if (front(tu)) drawTurtle(tu);
+  for (const f of lvl.fx){
+    const k = 1 - f.life / f.max;
+    if (f.kind === 'num'){ const fr = frameRect(); const x = f.x + (fr.x + fr.w / 2 - f.x) * k, y = f.y + (fr.y + 20 - f.y) * k - Math.sin(k * Math.PI) * 60; outlinedText(String(f.n), x, y, 34, '#ffffff'); }
+    else if (f.kind === 'coin'){ const tx = 30, ty = 118 + lvl.coins.length * 38; drawCoin(f.x + (tx - f.x) * k, f.y + (ty - f.y) * k - Math.sin(k * Math.PI) * 80, 18 + (1 - k) * 8, f.coin, false); }
+  }
+  if (inGame){ drawTenFrame(); drawCoinColumn(); }
+}
+
 /* ---------- update ---------- */
 function updatePlayer(dt){
   const heldT = input.down ? now() - input.t0 : 0;
@@ -3682,7 +3931,7 @@ function dust(x, y){ for (let i = 0; i < 4; i++) addPart({ kind:'puff', x:x + (M
 const CONF = ['#ff5d6c','#ffd93d','#5fd4c4','#6ec3ff','#b48cff','#ffffff'];
 function confetti(x, y, n){ for (let i = 0; i < n; i++){ const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, s = 200 + Math.random() * 300; addPart({ kind:'conf', x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s, life:2.2, max:2.2, g:420, size:6 + Math.random() * 5, color:CONF[i % CONF.length], rot:Math.random() * 6 }); } }
 function updateParts(dt){
-  for (const q of parts){ q.x += q.vx * dt; q.y += q.vy * dt; q.vy += q.g * dt; q.life -= dt; if (q.kind === 'conf'){ q.vx *= 0.99; q.rot += dt * 8; } }
+  for (const q of parts){ q.x += q.vx * dt; q.y += q.vy * dt; q.vy += q.g * dt; q.life -= dt; if (q.kind === 'conf'){ q.vx *= 0.99; q.rot += dt * 8; } if (q.kind === 'tile') q.rot += dt * 6; }
   parts = parts.filter(q => q.life > 0);
 }
 
@@ -3692,16 +3941,18 @@ function step(dt){
   if (state === 'menu' || state === 'levels'){
     cam += 55 * dt; if (cam > lvl.width - W) cam = 0;
     if (lvl.party){ cam = 0; camY = (lvl.HH - H) * (0.5 + 0.5 * Math.sin(t * 0.25)); updateParty(dt, false); }
+    else if (lvl.tens) updateTens(dt, false);
     else lvl.space ? updateSpace(dt, false) : updateEnemies(dt, false);
     if (lvl.ninja){ updateGuards(dt, false); updateBoss(dt); }
   } else if (state === 'ready'){
-    readyT -= dt; if (lvl.party) partyCamera(dt, false); else lvl.space ? updateSpace(dt, false) : updateEnemies(dt, false);
+    readyT -= dt; if (lvl.party) partyCamera(dt, false); else if (lvl.tens) updateTens(dt, false); else lvl.space ? updateSpace(dt, false) : updateEnemies(dt, false);
     if (lvl.ninja) updateGuards(dt, false);
     if (readyT <= 0) state = 'play';
   } else if (state === 'play'){
     playT += dt;
     if (lvl.party){ updatePartyPlayer(dt); updateParty(dt, true); collectStars(); collectHearts(); checkPartyGoal(); partyCamera(dt, false); }
     else if (lvl.space){ updateAstro(dt); updateSpace(dt, true); updateSpaceProjs(dt); collectStars(); collectHearts(); checkSpaceGoal(); for (const q of lvl.pops){ q.life -= dt; q.y -= 40 * dt; } lvl.pops = lvl.pops.filter(q => q.life > 0); }
+    else if (lvl.tens) updateTens(dt, true);
     else if (lvl.ninja){ updatePlayer(dt); updateGuards(dt, true); updateBoss(dt); updateNinja(dt); collectStars(); collectHearts(); }
     else { updatePlayer(dt); updateEnemies(dt, true); updateProjs(dt); if (lvl.jedi) updateJediFx(dt); collectStars(); collectHearts(); if (lvl.school){ suckSweets(dt); updateSchoolProps(dt); } checkGoal(); }
   } else if (state === 'dying'){
@@ -3710,6 +3961,10 @@ function step(dt){
   } else if (state === 'win' && lvl.party){
     endT -= dt; lvl.giftAnim.t += dt; updateParty(dt, false);
     if (Math.random() < 0.2) confetti(lvl.tableX + (Math.random() - .5) * 220, lvl.goal.y - 200, 3);
+    if (endT <= 0){ state = 'won'; showWin(); }
+  } else if (state === 'win' && lvl.tens){
+    endT -= dt; updateTens(dt, false); p.phase += dt * 8;
+    if (Math.random() < 0.25) confetti(W * (0.2 + Math.random() * 0.6), 80, 3);
     if (endT <= 0){ state = 'won'; showWin(); }
   } else if (state === 'win' && lvl.ninja){
     endT -= dt; updateNinja(dt);
@@ -3724,7 +3979,8 @@ function step(dt){
   }
   if (lvl && got > lvl.totalStars) got = lvl.totalStars; // extras help, but never more than 50
   if (p && (state === 'ready' || state === 'play' || state === 'win' || state === 'dying')){
-    if (lvl.ninja && lvl.boss && lvl.boss.active){ const tc = Math.min(lvl.width - W, lvl.arenaX - 20); cam += (tc - cam) * Math.min(1, dt * 5); }
+    if (lvl.tens) cam = 0;
+    else if (lvl.ninja && lvl.boss && lvl.boss.active){ const tc = Math.min(lvl.width - W, lvl.arenaX - 20); cam += (tc - cam) * Math.min(1, dt * 5); }
     else cam = Math.max(0, Math.min(lvl.width - W, p.x - W * 0.28));
   }
   updateParts(dt);
@@ -4443,6 +4699,7 @@ function drawParts(){
     if (q.kind === 'puff'){ g.fillStyle = `rgba(255,255,255,${0.85 * a})`; circ(g, x, q.y, q.size * (1.4 - a * 0.4)); g.fill(); }
     else if (q.kind === 'spark'){ g.fillStyle = q.color; g.globalAlpha = a; starPath(g, x, q.y, q.size * 1.6, q.size * 0.7); g.fill(); g.globalAlpha = 1; }
     else if (q.kind === 'ember'){ g.fillStyle = `rgba(255,${120 + 100 * a | 0},40,${a})`; circ(g, x, q.y, q.size * a); g.fill(); }
+    else if (q.kind === 'tile'){ g.save(); g.translate(x, q.y); g.rotate(q.rot); g.globalAlpha = Math.min(1, a * 2); g.fillStyle = q.color; rr(g, -q.size / 2, -q.size / 2, q.size, q.size, 6); g.fill(); g.restore(); }
     else if (q.kind === 'conf'){ g.save(); g.translate(x, q.y); g.rotate(q.rot); g.globalAlpha = Math.min(1, a * 2); g.fillStyle = q.color; g.fillRect(-q.size / 2, -q.size / 4, q.size, q.size / 2); g.restore(); }
   }
 }
@@ -4511,7 +4768,7 @@ function drawHUD(){
     g.globalAlpha = 1;
   }
   if (lvlIndex === 0 && (state === 'play' || state === 'ready') && playT < 8){
-    const msg = lvl.space ? 'Drücken = hoch  ·  Loslassen = sinken  ·  Lang halten = Schutzschild' : lvl.school ? 'Hüpfen oder Tüte: Süßes einsammeln  ·  Lang drücken = Tüte saugt' : lvl.jedi ? 'Tippen = springen  ·  2× schnell tippen = Jedi-Rolle  ·  Lang drücken = Schild' : lvl.party ? 'Kurz tippen = springen  ·  Lang drücken = Geschenk hochwerfen' : lvl.ninja ? 'Tippen = springen  ·  2× tippen = Salto rückwärts  ·  Lang drücken am Versteck = verstecken' : 'Kurz tippen = springen  ·  Lang drücken = Schild';
+    const msg = lvl.tens ? 'Tippen = hoch  ·  Lang drücken = runter (ganz unten: bücken)' : lvl.space ? 'Drücken = hoch  ·  Loslassen = sinken  ·  Lang halten = Schutzschild' : lvl.school ? 'Hüpfen oder Tüte: Süßes einsammeln  ·  Lang drücken = Tüte saugt' : lvl.jedi ? 'Tippen = springen  ·  2× schnell tippen = Jedi-Rolle  ·  Lang drücken = Schild' : lvl.party ? 'Kurz tippen = springen  ·  Lang drücken = Geschenk hochwerfen' : lvl.ninja ? 'Tippen = springen  ·  2× tippen = Salto rückwärts  ·  Lang drücken am Versteck = verstecken' : 'Kurz tippen = springen  ·  Lang drücken = Schild';
     g.font = `700 19px ${FONT}`; const tw = g.measureText(msg).width;
     g.globalAlpha = Math.min(1, (8 - playT) / 1);
     g.fillStyle = 'rgba(36,48,94,.82)'; rr(g, W / 2 - tw / 2 - 18, 74, tw + 36, 38, 19); g.fill();
@@ -4525,6 +4782,7 @@ function render(){
   g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   const th = lvl.th;
   if (lvl.party){ renderParty(); if (state !== 'menu' && state !== 'levels') drawHUD(); return; }
+  if (lvl.tens){ cam = 0; renderTens(); drawParts(); if (state !== 'menu' && state !== 'levels') drawHUD(); drawSchoolPops(); return; }
   if (lvl.space) renderSpace();
   else if (lvl.school){
     drawSky(th); drawTown(th); drawNear(th); drawWater(th);
@@ -4599,6 +4857,14 @@ function drawPreviews(){
       x.save(); x.translate(92, 150); x.scale(1.75, 1.75);
       drawJedi(x, k, { phase: sh ? 0 : t * 11, air:false, shield: sh, t });
       x.restore();
+    } else if (mode === 'tens'){
+      x.fillStyle = '#ffd6ec'; circ(x, 100, 88, 78); x.fill();
+      x.fillStyle = '#9be7d8'; x.beginPath(); x.moveTo(40, 120); x.lineTo(70, 60); x.lineTo(100, 120); x.closePath(); x.fill();
+      x.fillStyle = '#ffe27a'; circ(x, 140, 60, 18); x.fill();
+      x.fillStyle = '#7ad1c0'; ell(x, 100, 152, 70, 10); x.fill();
+      x.save(); x.translate(96, 150); x.scale(1.75, 1.75);
+      drawRaccoon(x, k, { phase: sh ? 0 : t * 11, air:false, duck: sh, t });
+      x.restore();
     } else if (mode === 'ninja'){
       x.fillStyle = '#2b2f5e'; circ(x, 100, 88, 78); x.fill();
       x.fillStyle = 'rgba(255,224,168,.3)'; circ(x, 142, 46, 20); x.fill(); x.fillStyle = '#ffe0a8'; circ(x, 142, 46, 13); x.fill();
@@ -4639,6 +4905,7 @@ const HOWTO = {
   jedi: 'Dein junger Jedi läuft von allein. <b>Kurz tippen</b>: springen. <b>2× schnell tippen</b>: Jedi-Rolle – du springst in der Luft noch einmal hoch und erreichst die hoch schwebenden Kristalle. In der Rolle bist du geschützt und rollst Roboter um. Bei der Landung holt eine Machtwelle Kristalle in der Nähe heran. Rollst du gleich wieder, gibt es eine Kette mit Bonus-Kristall! <b>Lang drücken</b>: stehen bleiben und das Laserschwert zum Schutzschild wirbeln. Es wirft Laserschüsse zurück.',
   party: 'Dein Geburtstagskind läuft von allein und dreht an den Gummibärchen-Wänden um. <b>Kurz tippen</b>: springen, auch durch die Waffelböden nach oben. <b>Lang drücken</b>: das Geschenk hochwerfen und die Riesen-Süßigkeit im Schokoboden umkippen. Bring das Geschenk ganz nach oben zum Geburtstagstisch!',
   ninja: 'Dein Ninja läuft von allein. <b>Kurz tippen</b>: springen. <b>Lang drücken</b> an einem Versteck (Kisten, Hausecke, Schattenwand): verstecken. <b>2× schnell tippen</b>: Salto rückwärts, um zu flüchten – im Salto sieht dich niemand. Lass dich nicht von den Wächtern mit Laterne sehen! Warte, bis sie vorbei sind, und schleich an schlafenden Wächtern vorbei. Wenn sie zucken, wachen sie gleich auf. Am Ende wartet ein Element-Meister: Hüpf über seine Geschosse, bei jedem Sprung fliegt ein Wurfstern. Triff ihn dreimal, wenn er müde ist!',
+  tens: 'Dein Zehnerfreund läuft von allein. <b>Kurz tippen</b>: eine Ebene hoch. <b>Lang drücken</b>: eine Ebene runter, ganz unten bückst du dich und die Schildkröten laufen über dich hinweg. Berührst du eine Schildkröte, fliegt ihre Zahl ins Zehnerfeld. Mach das Feld genau voll! Mit 2 Zahlen gibt es Gold, mit 3 Silber, mit 4 Bronze. Zu viel? Dann purzelt alles heraus. 10 Münzen schaffen das Level.',
   space: 'Dein Astronaut fliegt von allein. <b>Drücken</b>: nach oben schweben. <b>Loslassen</b>: langsam sinken. <b>Lang halten</b>: Schutzschild an. Er wirft Schüsse zurück und schubst Kometen weg.',
 };
 function syncProgress(){
@@ -4655,10 +4922,10 @@ function setMode(m){
   for (const el of document.querySelectorAll('[data-sub]')) el.textContent = roleLabel(KNIGHTS[el.dataset.sub], mode);
   $('howto').innerHTML = HOWTO[mode];
   syncProgress();
-  lvl = mode === 'space' ? buildSpace(0) : mode === 'party' ? buildParty(0) : buildLevel(0, mode); cam = 0; camY = 0; projs = [];
-  $('jumpLabel').textContent = mode === 'space' ? 'Schweben' : mode === 'school' ? 'Hüpfen' : 'Springen';
-  $('jumpSmall').textContent = mode === 'space' ? 'lang: Schild' : mode === 'school' ? 'halten: Tüte' : mode === 'jedi' ? 'lang: Schwert' : mode === 'party' ? 'halten: Werfen' : mode === 'ninja' ? 'halten: Verstecken' : 'halten: Schild';
-  $('jump').setAttribute('aria-label', mode === 'space' ? 'Schweben, lange halten für den Schutzschild' : mode === 'school' ? 'Hüpfen, gedrückt halten zum Süßigkeiten-Saugen' : mode === 'jedi' ? 'Springen, gedrückt halten für den Laserschwert-Schild' : mode === 'party' ? 'Springen, gedrückt halten zum Geschenk-Werfen' : mode === 'ninja' ? 'Springen, gedrückt halten zum Verstecken' : 'Springen, gedrückt halten für den Schild');
+  lvl = mode === 'space' ? buildSpace(0) : mode === 'party' ? buildParty(0) : mode === 'tens' ? buildTens(0) : buildLevel(0, mode); cam = 0; camY = 0; projs = [];
+  $('jumpLabel').textContent = mode === 'space' ? 'Schweben' : mode === 'school' ? 'Hüpfen' : mode === 'tens' ? 'Hoch' : 'Springen';
+  $('jumpSmall').textContent = mode === 'space' ? 'lang: Schild' : mode === 'school' ? 'halten: Tüte' : mode === 'jedi' ? 'lang: Schwert' : mode === 'party' ? 'halten: Werfen' : mode === 'ninja' ? 'halten: Verstecken' : mode === 'tens' ? 'halten: runter' : 'halten: Schild';
+  $('jump').setAttribute('aria-label', mode === 'space' ? 'Schweben, lange halten für den Schutzschild' : mode === 'school' ? 'Hüpfen, gedrückt halten zum Süßigkeiten-Saugen' : mode === 'jedi' ? 'Springen, gedrückt halten für den Laserschwert-Schild' : mode === 'party' ? 'Springen, gedrückt halten zum Geschenk-Werfen' : mode === 'ninja' ? 'Springen, gedrückt halten zum Verstecken' : mode === 'tens' ? 'Eine Ebene hoch, gedrückt halten für eine Ebene runter' : 'Springen, gedrückt halten für den Schild');
 }
 for (const b of document.querySelectorAll('.role')) b.addEventListener('click', () => { if (mode !== b.dataset.mode){ sfx('click'); setMode(b.dataset.mode); } });
 function goMenu(){ syncProgress(); state = 'menu'; input.down = false; p = null; projs = []; if (lvl.mode !== mode) setMode(mode); showScreen('menu'); }
@@ -4672,15 +4939,15 @@ function openLevels(){
     const sc = mode === 'school';
     const open = i < unlockedFor(mode); b.disabled = !open;
     const pt = mode === 'party';
-    const best = bestFor(mode, i), total = (sp ? buildSpace(i) : pt ? buildParty(i) : buildLevel(i, mode)).totalStars;
-    const jd = mode === 'jedi', nj = mode === 'ninja';
-    b.style.setProperty('--a', sp ? STHEMES[i].top : sc ? KTHEMES[i].skyTop : jd ? JTHEMES[i].skyTop : nj ? NTHEMES[i].skyTop : pt ? PTHEMES[i].top : THEMES[i].skyTop); b.style.setProperty('--b', sp ? STHEMES[i].bot : sc ? '#c96a4f' : jd ? JTHEMES[i].near : nj ? NTHEMES[i].grass : pt ? PTHEMES[i].accent : THEMES[i].near);
+    const best = bestFor(mode, i), total = mode === 'tens' ? GOAL_POINTS : (sp ? buildSpace(i) : pt ? buildParty(i) : buildLevel(i, mode)).totalStars;
+    const jd = mode === 'jedi', nj = mode === 'ninja', tz = mode === 'tens';
+    b.style.setProperty('--a', sp ? STHEMES[i].top : sc ? KTHEMES[i].skyTop : jd ? JTHEMES[i].skyTop : nj ? NTHEMES[i].skyTop : tz ? TTHEMES[i].skyTop : pt ? PTHEMES[i].top : THEMES[i].skyTop); b.style.setProperty('--b', sp ? STHEMES[i].bot : sc ? '#c96a4f' : jd ? JTHEMES[i].near : nj ? NTHEMES[i].grass : tz ? TTHEMES[i].lane : pt ? PTHEMES[i].accent : THEMES[i].near);
     const lock = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
     b.innerHTML = `<span class="sky"><span class="num">${i + 1}</span></span><span class="txt"><span class="lvname">${L.name}</span><span class="lvsub">${open ? L.sub : lock + ' Erst Level ' + i + ' schaffen'}</span>${open ? `<span class="lvbest">${best === undefined ? 'Noch kein Rekord' : `${nj ? ELEMENT_SVG(i) : ''}${ratingHtml(best)} ${best} von ${total}`}</span>` : ''}</span>`;
     b.addEventListener('click', () => { sfx('click'); startLevel(i); });
     box.appendChild(b);
   });
-  $('lvTitle').textContent = mode === 'party' ? `Wo feiert ${KNIGHTS[knightId].name}?` : `Wohin ${sp ? 'fliegt' : mode === 'school' ? 'läuft' : mode === 'jedi' ? 'reist' : mode === 'ninja' ? 'schleicht' : 'reitet'} ${KNIGHTS[knightId].name}?`;
+  $('lvTitle').textContent = mode === 'party' ? `Wo feiert ${KNIGHTS[knightId].name}?` : `Wohin ${sp ? 'fliegt' : mode === 'school' ? 'läuft' : mode === 'jedi' ? 'reist' : mode === 'ninja' ? 'schleicht' : mode === 'tens' ? 'flitzt' : 'reitet'} ${KNIGHTS[knightId].name}?`;
   showScreen('levels');
 }
 const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.2l-5.9 3.3 1.3-6.6-4.9-4.5 6.6-.8z" fill="#ffd93d" stroke="#24305e" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -4695,10 +4962,10 @@ function showWin(){
   got = Math.min(got, lvl.totalStars);
   const k = KNIGHTS[knightId], L = LV(), last = lvlIndex === L.length - 1, sp = !!lvl.space, sc = !!lvl.school, jd = !!lvl.jedi, pt = !!lvl.party;
   $('msgTitle').textContent = last ? 'Alle Abenteuer geschafft!' : 'Hurra, geschafft!';
-  const nj = !!lvl.ninja;
-  $('msgStars').innerHTML = ratingHtml(got, true) + `<br>${nj ? SCROLL_SVG : sc ? CANDY_SVG : jd ? CRYSTAL_SVG : pt ? BALLOON_SVG : STAR_SVG} ${got} von ${lvl.totalStars}` + (newRecord ? ' <span class="record">Neuer Rekord!</span>' : ` <span class="recordold">Rekord: ${bestFor(lvl.mode, lvlIndex)}</span>`);
+  const nj = !!lvl.ninja, tz = !!lvl.tens;
+  $('msgStars').innerHTML = ratingHtml(got, true) + `<br>${tz ? COIN_SVG : nj ? SCROLL_SVG : sc ? CANDY_SVG : jd ? CRYSTAL_SVG : pt ? BALLOON_SVG : STAR_SVG} ${got} von ${lvl.totalStars}` + (newRecord ? ' <span class="record">Neuer Rekord!</span>' : ` <span class="recordold">Rekord: ${bestFor(lvl.mode, lvlIndex)}</span>`);
   const f = k.sex === 'f';
-  $('msgText').textContent = nj ? `${k.name} hat den ${NBOSS[lvl.i].name}-Meister besiegt und ist jetzt ${masterTitle(k, lvl.i)}!` + (lvlIndex === 2 ? ' Und schau mal: Ein geheimer Tempel ist aufgetaucht!' : last ? ` Damit ${f ? 'ist sie eine echte Ninja-Meisterin' : 'ist er ein echter Ninja-Meister'}.` : ` Als Nächstes: ${L[lvlIndex + 1].name}!`) : pt ? (last ? `${k.name} hat alle Geschenke gebracht. Das war die schönste Party!` : `${k.name} hat das Geschenk auf den Geburtstagstisch gestellt. Als Nächstes: ${L[lvlIndex + 1].name}!`) : last ? (sp ? `${k.name} ist ${f ? 'die mutigste Astronautin' : 'der mutigste Astronaut'} im ganzen Weltall.` : sc ? `${k.name} ist das fröhlichste Schulkind in ganz Bützow.` : jd ? `${k.name} ist ${f ? 'die mutigste junge' : 'der mutigste junge'} Jedi der ganzen Galaxis.` : `${k.name} ist ${f ? 'die tapferste Ritterin' : 'der tapferste Ritter'} im ganzen Land.`) : `${k.name} hat ${sp ? 'die Raumstation' : sc ? 'die Schule' : jd ? (f ? 'ihr Raumschiff' : 'sein Raumschiff') : 'die Burg'} erreicht. Als Nächstes: ${L[lvlIndex + 1].name}!`;
+  $('msgText').textContent = tz ? `${k.name} hat zehn Münzen gesammelt: ` + ['gold', 'silver', 'bronze', 'white'].map(c => [c, lvl.coins.filter(x => x === c).length]).filter(([, n]) => n).map(([c, n]) => `${n}× ${COIN[c].name}`).join(', ') + (last ? '. Du bist ein echter Zehnerfreund-Profi!' : `. Als Nächstes: ${L[lvlIndex + 1].name}!`) : nj ? `${k.name} hat den ${NBOSS[lvl.i].name}-Meister besiegt und ist jetzt ${masterTitle(k, lvl.i)}!` + (lvlIndex === 2 ? ' Und schau mal: Ein geheimer Tempel ist aufgetaucht!' : last ? ` Damit ${f ? 'ist sie eine echte Ninja-Meisterin' : 'ist er ein echter Ninja-Meister'}.` : ` Als Nächstes: ${L[lvlIndex + 1].name}!`) : pt ? (last ? `${k.name} hat alle Geschenke gebracht. Das war die schönste Party!` : `${k.name} hat das Geschenk auf den Geburtstagstisch gestellt. Als Nächstes: ${L[lvlIndex + 1].name}!`) : last ? (sp ? `${k.name} ist ${f ? 'die mutigste Astronautin' : 'der mutigste Astronaut'} im ganzen Weltall.` : sc ? `${k.name} ist das fröhlichste Schulkind in ganz Bützow.` : jd ? `${k.name} ist ${f ? 'die mutigste junge' : 'der mutigste junge'} Jedi der ganzen Galaxis.` : `${k.name} ist ${f ? 'die tapferste Ritterin' : 'der tapferste Ritter'} im ganzen Land.`) : `${k.name} hat ${sp ? 'die Raumstation' : sc ? 'die Schule' : jd ? (f ? 'ihr Raumschiff' : 'sein Raumschiff') : 'die Burg'} erreicht. Als Nächstes: ${L[lvlIndex + 1].name}!`;
   $('msgA').textContent = last ? 'Nochmal von vorn' : 'Nächstes Level';
   $('msgA').onclick = () => { sfx('click'); startLevel(last ? 0 : lvlIndex + 1); };
   $('msgB').textContent = 'Zum Menü';
@@ -4744,6 +5011,7 @@ addEventListener('blur', () => { pointers.clear(); input.down = false; });
 /* ---------- HUD (HTML, so it never hides behind the buttons) ---------- */
 const HEART_SVG = '<svg viewBox="0 0 30 28"><path d="M15 26C6 19 1.5 14 1.5 8.5 1.5 4.6 4.6 1.5 8.4 1.5c2.7 0 5 1.4 6.6 3.7 1.6-2.3 3.9-3.7 6.6-3.7 3.8 0 6.9 3.1 6.9 7 0 5.5-4.5 10.5-13.5 17.5z" fill="#ff4f6a" stroke="#24305e" stroke-width="2.6" stroke-linejoin="round"/></svg>';
 const BALLOON_SVG = '<svg viewBox="0 0 24 24"><path d="M12 17c-4 0-6.5-4-6.5-8a6.5 6.5 0 0 1 13 0c0 4-2.5 8-6.5 8z" fill="#ff6f91" stroke="#24305e" stroke-width="1.8"/><path d="M12 17v5" stroke="#24305e" stroke-width="1.5"/></svg>';
+const COIN_SVG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#ffd23f" stroke="#24305e" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#d99a1a" stroke-width="1.6"/></svg>';
 const SCROLL_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="10" rx="2" fill="#fff3cf" stroke="#24305e" stroke-width="1.6"/><rect x="2.5" y="6" width="4" height="12" rx="2" fill="#d9a441" stroke="#24305e" stroke-width="1.6"/><rect x="17.5" y="6" width="4" height="12" rx="2" fill="#d9a441" stroke="#24305e" stroke-width="1.6"/><path d="M12 7v10" stroke="#e2342e" stroke-width="2.4"/></svg>';
 const CRYSTAL_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2 18 9 16 22H8L6 9z" fill="#6fe3ff" stroke="#24305e" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 let hudKey = '';
@@ -4753,7 +5021,7 @@ function syncHud(){
   if (key === hudKey) return; hudKey = key;
   let h = ''; for (let i = 0; i < MAX_HEARTS; i++) h += i < hearts ? HEART_SVG : HEART_SVG.replace('<svg', '<svg class="empty"');
   $('hearts').innerHTML = h; $('hearts').setAttribute('aria-label', `${hearts} von ${MAX_HEARTS} Leben`);
-  const icon = lvl.school ? CANDY_SVG : lvl.jedi ? CRYSTAL_SVG : lvl.party ? BALLOON_SVG : lvl.ninja ? SCROLL_SVG : STAR_SVG;
+  const icon = lvl.school ? CANDY_SVG : lvl.jedi ? CRYSTAL_SVG : lvl.party ? BALLOON_SVG : lvl.ninja ? SCROLL_SVG : lvl.tens ? COIN_SVG : STAR_SVG;
   $('count').innerHTML = `${icon}<span>${got} / ${lvl.totalStars}</span>`;
 }
 
@@ -4774,7 +5042,7 @@ function frame(nowMs){
 
 function boot(data){
   if (data && KNIGHTS[data.knight]) knightId = data.knight;
-  if (data && ['space', 'knight', 'school', 'jedi', 'party', 'ninja'].includes(data.mode)) mode = data.mode;
+  if (data && ['space', 'knight', 'school', 'jedi', 'party', 'ninja', 'tens'].includes(data.mode)) mode = data.mode;
   setMode(mode);
   showScreen('menu');
   requestAnimationFrame(frame);
