@@ -2894,6 +2894,9 @@ const NTHEMES = [
   { look:'stone', skyTop:'#2a2240', skyBot:'#c49fd0', moon:'#fff0f5', moonGlow:'rgba(255,230,240,.25)', far1:'#4b3d63', far2:'#6b5a7e', pagoda:'#3a2f4e', lantern:'#ffb347',
     grass:'#9a8f86', grassHi:'#c9bfb5', dirt:'#5a4e57', dirtDots:'#433944', plank:'#c98d5a', plankDark:'#8f5a33', stone:'#b3a79c', stoneDark:'#7a6e65', roof:'#6b5a7e',
     water:'#7f8fcf', obstacle:'rock', flowers:['#ffd6e8'], near:'#3d3352' },
+  { look:'air', skyTop:'#5aa6ea', skyBot:'#ffe6f1', moon:'#fff4c4', moonGlow:'rgba(255,245,200,.35)', far1:'#a9c6ea', far2:'#c9dcf4', pagoda:'#6f8fc2', lantern:'#ffd36b',
+    grass:'#b9d9ee', grassHi:'#eaf6ff', dirt:'#7b8fba', dirtDots:'#61749f', plank:'#d8a96e', plankDark:'#9a7044', stone:'#e3e9f5', stoneDark:'#a9b6cf', roof:'#5f8fd0',
+    water:'#f3f8ff', obstacle:'rock', flowers:['#ffffff'], near:'#93b3da' },
 ];
 // Same grid rules as the knight levels. 'H' crates, 'L' house corner, 'D' shadow wall (hiding spots),
 // 'u' walking guard, 'z' sleeping guard, 'A' start of the boss arena. noCp: no checkpoint at a guard.
@@ -2919,19 +2922,23 @@ const NLEVELS = [
     chunks:['nStart','nFlat','nGuard','nFlat2','nSleepRoof','nFlat','nGuardD','nGap','nSleep','nGuardRoof','nFlat','nSleepE','nGuardL','nFlat','nArena'] },
   { name:'Stein-Tempel', sub:'Hohe Felsen, viele Wächter und der Stein-Meister',
     chunks:['nStart','nGuardL','nFlat','nSleepRoof','nGuard','nGap','nGuard','nGuardD','nFlat2','nSleepE','nGuardRoof','nSleep','nFlat','nGuardL','nGuard','nFlat','nArena'] },
+  { name:'Luft-Tempel', sub:'Wolkeninseln, Wind und der Luft-Meister',
+    chunks:['nStart','nFlat2','nGuardRoof','nGap','nSleepRoof','nGuardD','nFlat2','nGap','nSleepE','nGuard','nSleepRoof','nGuardL','nFlat2','nGuardRoof','nGap','nGuard','nFlat','nArena'] },
 ];
 const NBOSS = [
   { el:'fire',  name:'Feuer',  col:'#ff6a2a', dark:'#b8301a', light:'#ffd35a', shot:240 },
   { el:'water', name:'Wasser', col:'#3fa8f5', dark:'#1f63ad', light:'#c4f0ff', shot:275 },
   { el:'stone', name:'Stein',  col:'#9a8f86', dark:'#5e544b', light:'#ddd3c8', shot:305 },
+  { el:'air',   name:'Luft',   col:'#8fcff0', dark:'#3f8fc0', light:'#ffffff', shot:320 },
 ];
-const GUARD_SPEED = [80, 90, 100], SLEEP_T = [[5.2, 7], [4.4, 6.2], [3.8, 5.4]], CONE = 220;
+const GUARD_SPEED = [80, 90, 100, 105], SLEEP_T = [[5.2, 7], [4.4, 6.2], [3.8, 5.4], [3.6, 5.0]], CONE = 220;
 const masterTitle = (k, i) => NBOSS[i].name + 'meister' + (k.sex === 'f' ? 'in' : '');
 const ELEMENT_SVG = i => {
   const b = NBOSS[i];
   const inner = b.el === 'fire' ? `<path d="M12 4c3 4 5 6 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3 0-5 1-8z" fill="${b.light}"/>`
     : b.el === 'water' ? `<path d="M12 4c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z" fill="${b.light}"/>`
-    : `<path d="M6 16l2-6 4-3 5 2 2 6-3 3H8z" fill="${b.light}"/>`;
+    : b.el === 'stone' ? `<path d="M6 16l2-6 4-3 5 2 2 6-3 3H8z" fill="${b.light}"/>`
+    : `<path d="M5 9h10a3 3 0 1 0-3-3M5 13h13a3 3 0 1 1-3 3M7 17h5" fill="none" stroke="${b.light}" stroke-width="2.2" stroke-linecap="round"/>`;
   return `<svg class="elbadge" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${b.col}" stroke="#24305e" stroke-width="2"/>${inner}</svg>`;
 };
 
@@ -3045,7 +3052,7 @@ function updateBoss(dt){
       const big = info.el === 'stone';
       b.shots.push({ x: b.x - 70, y: GY - (big ? 26 : 22), r: big ? 26 : 22, v: info.shot + Math.random() * 30, rot:0, t:0 });
       sfx('shoot');
-      if (lvl.i === 2 && !b.dbl && Math.random() < 0.5){ b.dbl = true; b.state = 'wind'; b.timer = 0.75; }
+      if (lvl.i >= 2 && !b.dbl && Math.random() < 0.5){ b.dbl = true; b.state = 'wind'; b.timer = 0.75; }
       else { b.dbl = false; b.state = 'tired'; b.timer = 1.8; }
     }
     else if (b.state === 'tired'){ b.state = 'hop'; b.timer = 0.9 + Math.random() * 0.8; }
@@ -3125,6 +3132,14 @@ function drawNinjaBg(th){
     g.fillStyle = 'rgba(190,235,255,.75)'; g.fillRect(lx - 22, 160, 44, 220);
     g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; for (let k = 0; k < 6; k++){ const yy = 160 + ((t * 80 + k * 40) % 220); g.beginPath(); g.moveTo(lx - 16 + k * 6, yy); g.lineTo(lx - 16 + k * 6, yy + 18); g.stroke(); }
     g.fillStyle = 'rgba(255,255,255,.5)'; ell(g, lx, 382, 60, 12); g.fill();
+  } else if (th.look === 'air'){
+    for (let k = 0; k < 3; k++){
+      const fx = lx - 160 + k * 170, fy = 150 + Math.sin(t * 0.7 + k * 2) * 12 + (k % 2) * 40, s = 0.8 + (k % 2) * 0.3;
+      g.fillStyle = th.far1; g.beginPath(); g.moveTo(fx - 60 * s, fy); g.lineTo(fx + 60 * s, fy); g.lineTo(fx + 20 * s, fy + 60 * s); g.lineTo(fx - 26 * s, fy + 50 * s); g.closePath(); g.fill();
+      g.fillStyle = '#8fd18f'; rr(g, fx - 62 * s, fy - 6, 124 * s, 10, 5); g.fill();
+      pagoda(fx, fy - 2, 0.45 * s, th.pagoda, shade(th.pagoda, -0.25));
+    }
+    for (let k = 0; k < 5; k++){ const cx = mod(k * 330 - cam * 0.1 + t * 8, W + 300) - 150, cy = 230 + (k % 3) * 40; g.fillStyle = 'rgba(255,255,255,.7)'; circ(g, cx, cy, 30); g.fill(); circ(g, cx + 30, cy - 10, 36); g.fill(); circ(g, cx + 64, cy, 28); g.fill(); }
   } else {
     for (let k = 0; k < 3; k++){ const fx = lx - 120 + k * 120, fy = 150 + Math.sin(t * 0.8 + k) * 10 + k * 20; g.fillStyle = th.far2; g.beginPath(); g.moveTo(fx - 40, fy); g.lineTo(fx + 40, fy); g.lineTo(fx + 16, fy + 44); g.lineTo(fx - 18, fy + 40); g.closePath(); g.fill(); }
   }
@@ -3148,7 +3163,7 @@ function drawNinjaBg(th){
   // drifting blossom petals / embers / bubbles
   for (let i = 0; i < 14; i++){
     const px = mod(hash(i * 11) * 1600 - t * (20 + i * 3) - cam * 0.6, W + 60) - 30, py = mod(hash(i * 5) * 500 + t * (25 + i * 2), H + 40) - 20;
-    g.fillStyle = th.look === 'fire' ? 'rgba(255,170,90,.7)' : th.look === 'water' ? 'rgba(220,245,255,.55)' : 'rgba(255,200,225,.75)';
+    g.fillStyle = th.look === 'fire' ? 'rgba(255,170,90,.7)' : th.look === 'water' ? 'rgba(220,245,255,.55)' : th.look === 'air' ? 'rgba(255,255,255,.8)' : 'rgba(255,200,225,.75)';
     g.beginPath(); g.ellipse(px, py, 4, 2.4, t + i, 0, Math.PI * 2); g.fill();
   }
 }
@@ -3304,6 +3319,12 @@ function drawBoss(){
     g.fillStyle = gr; g.beginPath(); g.moveTo(0, -182); g.bezierCurveTo(40, -130, 78, -90, 74, -44); g.quadraticCurveTo(66, 0, 0, 0); g.quadraticCurveTo(-66, 0, -74, -44); g.bezierCurveTo(-78, -90, -40, -130, 0, -182); g.closePath(); g.fill();
     g.strokeStyle = info.light; g.lineWidth = 4; g.beginPath(); for (let k = 0; k <= 8; k++){ const wx = -50 + k * 12.5; g.lineTo(wx, -118 + Math.sin(t * 5 + k) * 4); } g.stroke();
     g.fillStyle = 'rgba(255,255,255,.45)'; ell(g, -34, -96, 10, 22); g.fill();
+  } else if (info.el === 'air'){
+    const puffs = [[-50, -40, 36], [50, -40, 36], [0, -30, 46], [-36, -100, 40], [36, -100, 40], [0, -136, 42], [-62, -86, 26], [62, -86, 26]];
+    g.fillStyle = info.dark; for (const [px, py, r] of puffs){ circ(g, px, py + 4, r + 3); g.fill(); }
+    g.fillStyle = info.col; for (const [px, py, r] of puffs){ circ(g, px + Math.sin(t * 2 + px) * 2, py, r); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,.55)'; for (const [px, py, r] of puffs.slice(3)){ circ(g, px - r * 0.3, py - r * 0.3, r * 0.4); g.fill(); }
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 4; g.beginPath(); for (let a = 0; a < 9; a += 0.3) g.lineTo(Math.cos(a + t * 4) * a * 2.4, -150 + Math.sin(a + t * 4) * a * 1.2); g.stroke();
   } else {
     g.fillStyle = info.col; g.beginPath(); g.moveTo(-72, -6); g.lineTo(-80, -70); g.lineTo(-58, -132); g.lineTo(-10, -158); g.lineTo(40, -150); g.lineTo(76, -110); g.lineTo(80, -40); g.lineTo(66, -4); g.closePath(); g.fill();
     g.strokeStyle = info.dark; g.lineWidth = 3; g.beginPath(); g.moveTo(-40, -140); g.lineTo(-30, -112); g.lineTo(-44, -96); g.moveTo(50, -60); g.lineTo(36, -40); g.stroke();
@@ -3343,6 +3364,10 @@ function drawShot(q){
     g.fillStyle = 'rgba(160,225,255,.55)'; ell(g, x + 18, y + 8, 26, 10); g.fill();
     g.fillStyle = '#3fa8f5'; g.beginPath(); g.moveTo(x - q.r, y + q.r); g.quadraticCurveTo(x - q.r, y - q.r * 1.2, x + 4, y - q.r - 6 + Math.sin(t * 12) * 3); g.quadraticCurveTo(x + q.r * 0.6, y - q.r * 0.4, x + q.r, y + q.r); g.closePath(); g.fill();
     g.fillStyle = 'rgba(255,255,255,.7)'; ell(g, x - 6, y - 6, 5, 8); g.fill();
+  } else if (info.el === 'air'){
+    for (let k = 0; k < 5; k++){ const w = 8 + k * 5, yy = y + q.r - 6 - k * 9, off = Math.sin(t * 14 + k) * 3;
+      g.fillStyle = k % 2 ? 'rgba(255,255,255,.9)' : 'rgba(170,220,250,.9)'; ell(g, x + off, yy, w, 5); g.fill(); }
+    g.strokeStyle = '#5fa8d8'; g.lineWidth = 1.5; for (let k = 0; k < 3; k++){ g.beginPath(); g.moveTo(x - 10 - k * 4, y + 10 - k * 14); g.quadraticCurveTo(x, y + 4 - k * 14, x + 10 + k * 4, y + 10 - k * 14); g.stroke(); }
   } else {
     g.save(); g.translate(x, y); g.rotate(q.rot);
     g.fillStyle = '#8a7f76'; g.beginPath(); for (let k = 0; k < 8; k++){ const a = k / 8 * Math.PI * 2, rr2 = q.r * (0.85 + 0.15 * hash(k + 7)); g.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); } g.closePath(); g.fill();
