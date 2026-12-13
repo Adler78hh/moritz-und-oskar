@@ -100,7 +100,18 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .role:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .howto{margin:0;font-size:15.5px;line-height:1.4;color:var(--muted);max-width:52ch;align-self:center}
 .howto b{color:var(--ink)}
-.tilt{margin:0;font-size:14px;font-weight:700;color:var(--blue)}
+.tilt{margin:0;font-size:14px;font-weight:700;color:var(--blue);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cheat{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(20,26,60,.55)}
+#cheat[hidden]{display:none}
+#cheat .pad{background:#fff;border:4px solid var(--ink);border-radius:22px;padding:16px;width:min(300px,86vw);box-shadow:0 8px 0 rgba(0,0,0,.25)}
+#cheat .disp{height:52px;margin-bottom:12px;border-radius:12px;background:#eef1f8;display:flex;align-items:center;justify-content:center;gap:12px;font-size:30px;font-weight:800;letter-spacing:4px}
+#cheat .disp.bad{animation:cheatShake .35s;background:#ffe1e4}
+#cheat .disp.ok{background:#d8f5de;font-size:18px;letter-spacing:0}
+#cheat .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#cheat .keys button{height:58px;border-radius:14px;border:3px solid var(--ink);background:#ffd93d;font-size:26px;font-weight:800;box-shadow:0 4px 0 var(--ink)}
+#cheat .keys button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+#cheat .keys .ctl{background:#e3e8f3;font-size:20px}
+@keyframes cheatShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 
 h2{margin:0;font-weight:800;font-size:clamp(26px,4.6vw,38px);line-height:1.05;text-wrap:balance}
 .lvgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -211,6 +222,10 @@ h2{margin:0;font-weight:800;font-size:clamp(26px,4.6vw,38px);line-height:1.05;te
   </div>
 </section>
 
+<div id="cheat" hidden><div class="pad"><div class="disp" id="cheatDisp"></div><div class="keys">
+  <button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button>
+  <button class="ctl" data-k="x" aria-label="Schließen">✕</button><button>0</button><button class="ctl" data-k="b" aria-label="Löschen">⌫</button>
+</div></div></div>
 <section class="screen" id="msg" hidden>
   <div class="panel">
     <h2 id="msgTitle">Hurra!</h2>
@@ -5060,6 +5075,36 @@ function setMode(m){
   $('jump').setAttribute('aria-label', mode === 'space' ? 'Schweben, lange halten für den Schutzschild' : mode === 'school' ? 'Hüpfen, gedrückt halten zum Süßigkeiten-Saugen' : mode === 'jedi' ? 'Springen, gedrückt halten für den Laserschwert-Schild' : mode === 'party' ? 'Springen, gedrückt halten zum Geschenk-Werfen' : mode === 'ninja' ? 'Springen, gedrückt halten zum Verstecken' : mode === 'tens' ? 'Eine Ebene hoch, gedrückt halten für eine Ebene runter' : 'Springen, gedrückt halten für den Schild');
 }
 for (const b of document.querySelectorAll('.role')) b.addEventListener('click', () => { if (mode !== b.dataset.mode){ sfx('click'); setMode(b.dataset.mode); } });
+// cheat: hold the blue tip text for 5 seconds, then type 3008 to unlock every level for every child
+(() => {
+  const tip = $('tilt'), box = $('cheat'), disp = $('cheatDisp');
+  let timer = null, code = '';
+  const show = () => { disp.className = 'disp'; disp.textContent = code.replace(/./g, '●') || '\u00a0'; };
+  const stop = () => { clearTimeout(timer); timer = null; };
+  tip.addEventListener('pointerdown', e => { stop(); timer = setTimeout(() => { code = ''; show(); box.hidden = false; sfx('click'); }, 5000); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) tip.addEventListener(ev, stop);
+  tip.addEventListener('contextmenu', e => e.preventDefault());
+  const unlockAll = () => {
+    const all = { knight:LEVELS, space:SLEVELS, school:KLEVELS, jedi:JLEVELS, party:PLEVELS, ninja:NLEVELS, tens:TLEVELS };
+    for (const id of Object.keys(KNIGHTS)){
+      if (!profiles[id] || !profiles[id].unlocked) profiles[id] = newProfile();
+      for (const m in all) profiles[id].unlocked[m] = Math.max(profiles[id].unlocked[m] || 1, all[m].length);
+    }
+    save('profiles', profiles); syncProgress();
+  };
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) { if (e.target === box) box.hidden = true; return; }
+    sfx('click');
+    if (b.dataset.k === 'x'){ box.hidden = true; return; }
+    if (b.dataset.k === 'b'){ code = code.slice(0, -1); show(); return; }
+    if (code.length >= 4) return;
+    code += b.textContent; show();
+    if (code.length === 4){
+      if (code === '3008'){ unlockAll(); disp.className = 'disp ok'; disp.textContent = 'Alle Level freigeschaltet!'; sfx('win'); setTimeout(() => { box.hidden = true; }, 1400); }
+      else { disp.className = 'disp bad'; setTimeout(() => { code = ''; show(); }, 450); }
+    }
+  });
+})();
 function goMenu(){ syncProgress(); state = 'menu'; input.down = false; p = null; projs = []; if (lvl.mode !== mode) setMode(mode); showScreen('menu'); }
 function openLevels(){
   state = 'levels';
