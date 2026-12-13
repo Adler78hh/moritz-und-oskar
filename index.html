@@ -1820,13 +1820,13 @@ function drawBahnhof(gx, yb){
   g.fillStyle = st2; for (let yy = -184; yy < 0; yy += 14){ const qw = (yy / 14) % 2 ? 18 : 11; g.fillRect(-120, yy, qw, 11); g.fillRect(120 - qw, yy, qw, 11); }
   g.fillStyle = st; g.fillRect(-128, -196, 256, 12); g.fillStyle = '#a19e96'; for (let i = -124; i < 124; i += 8) g.fillRect(i, -186, 4, 4);
   g.fillRect(-120, -90, 240, 6);
-  for (const wx of [-96, 74]){ g.fillStyle = st2; g.fillRect(wx - 4, -176, 30, 4); bzWin(wx, -170, 22, 38, '#ffffff'); }
+  for (const wx of [-96, -50, 28, 74]){ g.fillStyle = st2; g.fillRect(wx - 4, -176, 30, 4); bzWin(wx, -170, 22, 38, '#ffffff'); }
   for (const wx of [-104, -64, 42, 82]) archWin(wx, -70, 22, 46, '#ffffff');
   g.fillStyle = st2; g.beginPath(); g.moveTo(-26, 0); g.lineTo(-26, -50); g.arc(0, -50, 26, Math.PI, 0); g.lineTo(26, 0); g.closePath(); g.fill();
   g.fillStyle = '#2f5a48'; g.beginPath(); g.moveTo(-18, 0); g.lineTo(-18, -48); g.arc(0, -48, 18, Math.PI, 0); g.lineTo(18, 0); g.closePath(); g.fill();
-  drawDBBoard(-66, -166, 132); // the big blue sign on the facade
+  g.fillStyle = '#1f4e9c'; rr(g, -52, -110, 104, 22, 4); g.fill();
+  g.fillStyle = '#ffffff'; g.font = `800 15px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Bützow', 0, -98.5);
   g.restore();
-  drawStationSign(560, -14);
   // platform and the track
   g.fillStyle = '#8b6a4a'; for (let i = 290; i < 1300; i += 18) g.fillRect(i, -6, 10, 6);
   g.fillStyle = '#7d8590'; g.fillRect(290, -9, 1010, 3);
@@ -1834,6 +1834,7 @@ function drawBahnhof(gx, yb){
     const k = Math.min(1, (t - lvl.winAt) / 2), e = 1 - Math.pow(1 - k, 3);
     drawTrain(320 + (1 - e) * 1000, 0);
   }
+  drawStationSign(560, -14); // the platform sign stands in front of the arriving train
   g.restore();
 }
 // the blue Bützow sign as it really hangs there: rainbow banner with the slogan on top, station name below.
