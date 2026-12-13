@@ -3527,15 +3527,9 @@ function tensCollect(tu){
   tu.got = true;
   const s = frameSum() + tu.n;
   lvl.fx.push({ kind:'num', n:tu.n, ci:lvl.frame.length, x:tensX() + 20, y:LANE_Y[tu.lane] - 70, life:0.6, max:0.6 });
-  if (s > 10){ // overfilled: everything tumbles out
-    sfx('fall'); p.sad = 1.4;
-    const fr = frameRect();
-    lvl.frame.forEach((f, fi) => { for (let k = 0; k < f.n; k++){ const ci = lvl.frame.slice(0, fi).reduce((a, q) => a + q.n, 0) + k; const c = cellPos(fr, ci); addPart({ kind:'tile', x:c.x, y:c.y, vx:(Math.random() - .5) * 220, vy:-200 - Math.random() * 200, life:1.4, max:1.4, g:900, size:fr.cs - 6, color:TILE_COLS[fi % TILE_COLS.length], rot:0 }); } });
-    for (let k = 0; k < tu.n; k++) addPart({ kind:'tile', x:fr.x + fr.w / 2, y:fr.y + 30, vx:(Math.random() - .5) * 260, vy:-250 - Math.random() * 150, life:1.4, max:1.4, g:900, size:fr.cs - 6, color:TILE_COLS[lvl.frame.length % TILE_COLS.length], rot:0 });
-    lvl.frame = [];
-    lvl.pops.push({ x: tensX() + 20, y: p.y - 110, txt:'Oh nein!', life:1.6 });
-    hearts--; sfx('hurt');
-    if (hearts <= 0){ state = 'dying'; p.vy = -650; endT = 1.4; sfx('over'); }
+  if (s > 10){ // overfilled: first show all counters (extra ones below the frame), then they tumble out
+    sfx('boing'); lvl.frame.push({ n: tu.n }); lvl.overT = 1.3;
+    lvl.overText = lvl.frame.map(f => f.n).join(' + ') + ' = ' + s; lvl.overCols = lvl.frame.map((f, fi) => TILE_COLS[fi % TILE_COLS.length]);
     return;
   }
   sfx('star');
@@ -3547,6 +3541,15 @@ function tensCollect(tu){
     const fr = frameRect(); confetti(fr.x + fr.w / 2, fr.y + 40, 30);
     lvl.fx.push({ kind:'coin', coin:kind, x: fr.x + fr.w / 2, y: fr.y + 40, life:1.1, max:1.1 });
   }
+}
+function tensSpill(){
+  sfx('fall'); p.sad = 1.4;
+  const fr = frameRect(); let ci = 0;
+  lvl.frame.forEach((f, fi) => { for (let k = 0; k < f.n; k++, ci++){ const c = slotPos(fr, ci); addPart({ kind:'tile', x:c.x, y:c.y, vx:(Math.random() - .5) * 240, vy:-200 - Math.random() * 220, life:1.4, max:1.4, g:900, size:fr.cs - 8, color:TILE_COLS[fi % TILE_COLS.length], rot:Math.random() * 3 }); } });
+  lvl.frame = [];
+  lvl.pops.push({ x: tensX() + 20, y: p.y - 110, txt:'Oh nein!', life:1.6 });
+  hearts--; sfx('hurt');
+  if (hearts <= 0){ state = 'dying'; p.vy = -650; endT = 1.4; sfx('over'); }
 }
 function tensFinishCoin(){
   const kind = lvl.fullKind;
@@ -3560,6 +3563,7 @@ function updateTens(dt, active){
   for (const f of lvl.fx) f.life -= dt; lvl.fx = lvl.fx.filter(f => f.life > 0);
   for (const q of lvl.pops){ q.life -= dt; q.y -= 40 * dt; } lvl.pops = lvl.pops.filter(q => q.life > 0);
   if (lvl.fullT > 0 && active){ lvl.fullT -= dt; if (lvl.fullT <= 0) tensFinishCoin(); }
+  if (lvl.overT > 0 && active){ lvl.overT -= dt; if (lvl.overT <= 0){ tensSpill(); if (state !== 'play') return; } }
   // turtles walk in from the right
   if (!lvl.turtles.length || lvl.turtles.every(tu => tu.x < -80)){ lvl.spawnT -= dt; if (lvl.spawnT <= 0 && (active || state === 'menu' || state === 'levels' || state === 'ready')){ spawnTurtles(); lvl.spawnT = 0.5; } }
   for (const tu of lvl.turtles){ tu.x -= sp * dt; tu.t += dt; }
@@ -3579,7 +3583,7 @@ function updateTens(dt, active){
   const k = p.laneT, y0 = LANE_Y[p.from], y1 = LANE_Y[p.lane];
   p.y = y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * (y1 < y0 ? 50 : 20);
   const curLane = k < 0.5 ? p.from : p.lane, px = tensX();
-  if (lvl.fullT <= 0){
+  if (lvl.fullT <= 0 && !(lvl.overT > 0)){
     for (const tu of lvl.turtles){
       if (tu.got || tu.lane !== curLane || Math.abs(tu.x - px) > 38) continue;
       if (p.duck && tu.lane === 2) continue;
@@ -3591,15 +3595,18 @@ function updateTens(dt, active){
 
 /* ---------- drawing ---------- */
 function frameRect(){ const cs = Math.min(40, (W - 300) / 11), w = cs * 10 + 24 + 16; return { x: W / 2 - w / 2, y: 10, w, h: cs + 16, cs }; }
+function slotPos(fr, i){ if (i < 10) return cellPos(fr, i); const c = cellPos(fr, i - 10); return { x: c.x, y: fr.y + fr.h + fr.cs / 2 + 6 }; }
 function cellPos(fr, i){ return { x: fr.x + 8 + i * fr.cs + (i >= 5 ? 24 : 0) + fr.cs / 2, y: fr.y + 8 + fr.cs / 2 }; }
 function drawTenFrame(){
-  const fr = frameRect(), full = lvl.fullT > 0;
-  g.fillStyle = full ? COIN[lvl.fullKind].c : '#ffffff'; rr(g, fr.x, fr.y, fr.w, fr.h, 12); g.fill();
-  g.strokeStyle = '#24305e'; g.lineWidth = 4; rr(g, fr.x, fr.y, fr.w, fr.h, 12); g.stroke();
+  const fr = frameRect(), full = lvl.fullT > 0, over = lvl.overT > 0, blink = over && Math.sin(t * 18) > 0;
+  g.fillStyle = full ? COIN[lvl.fullKind].c : over ? '#ffe1e4' : '#ffffff'; rr(g, fr.x, fr.y, fr.w, fr.h, 12); g.fill();
+  g.strokeStyle = blink ? '#e8333f' : '#24305e'; g.lineWidth = 4; rr(g, fr.x, fr.y, fr.w, fr.h, 12); g.stroke();
   let ci = 0;
   g.strokeStyle = 'rgba(36,48,94,.35)'; g.lineWidth = 2;
   for (let i = 0; i < 10; i++){ const c = cellPos(fr, i); g.strokeRect(c.x - fr.cs / 2 + 1, c.y - fr.cs / 2 + 1, fr.cs - 2, fr.cs - 2); }
-  lvl.frame.forEach((f, fi) => { for (let k = 0; k < f.n; k++, ci++){ const c = cellPos(fr, ci); drawCounter(g, c.x, c.y, fr.cs / 2 - 4, TILE_COLS[fi % TILE_COLS.length]); } });
+  if (over){ const extra = frameSum() - 10, c0 = slotPos(fr, 10); g.fillStyle = 'rgba(232,51,63,.22)'; rr(g, c0.x - fr.cs / 2 - 4, c0.y - fr.cs / 2 - 2, extra * fr.cs + 8, fr.cs + 4, 10); g.fill(); g.strokeStyle = '#e8333f'; g.lineWidth = 2.5; g.setLineDash([6, 5]); rr(g, c0.x - fr.cs / 2 - 4, c0.y - fr.cs / 2 - 2, extra * fr.cs + 8, fr.cs + 4, 10); g.stroke(); g.setLineDash([]); }
+  lvl.frame.forEach((f, fi) => { for (let k = 0; k < f.n; k++, ci++){ const c = slotPos(fr, ci); drawCounter(g, c.x, c.y, fr.cs / 2 - 4, TILE_COLS[fi % TILE_COLS.length]); } });
+  if (over) drawSchoolNum(g, lvl.overText, W / 2, fr.y + fr.h + fr.cs + 38, 26, lvl.overCols);
   if (full) drawSchoolNum(g, lvl.fullText, W / 2, fr.y + fr.h + 28, 26, lvl.fullCols);
 }
 function drawCoin(x, y, r, kind, empty){
@@ -4860,7 +4867,7 @@ function drawHUD(){
     } else outlinedText('Los!', W / 2, H * 0.36, 80 + (0.45 - readyT) * 60, '#ffd93d');
     g.globalAlpha = 1;
   }
-  if (lvlIndex === 0 && (state === 'play' || state === 'ready') && playT < 8){
+  if (lvlIndex === 0 && (state === 'play' || state === 'ready') && playT < 8 && !(lvl.tens && (lvl.overT > 0 || lvl.fullT > 0))){
     const msg = lvl.tens ? 'Tippen = hoch  ·  Lang drücken = runter (ganz unten: bücken)' : lvl.space ? 'Drücken = hoch  ·  Loslassen = sinken  ·  Lang halten = Schutzschild' : lvl.school ? 'Hüpfen oder Tüte: Süßes einsammeln  ·  Lang drücken = Tüte saugt' : lvl.jedi ? 'Tippen = springen  ·  2× schnell tippen = Jedi-Rolle  ·  Lang drücken = Schild' : lvl.party ? 'Kurz tippen = springen  ·  Lang drücken = Geschenk hochwerfen' : lvl.ninja ? 'Tippen = springen  ·  2× tippen = Salto rückwärts  ·  Lang drücken am Versteck = verstecken' : 'Kurz tippen = springen  ·  Lang drücken = Schild';
     g.font = `700 19px ${FONT}`; const tw = g.measureText(msg).width;
     g.globalAlpha = Math.min(1, (8 - playT) / 1);
