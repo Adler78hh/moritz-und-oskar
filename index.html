@@ -2932,6 +2932,8 @@ const NBOSS = [
   { el:'air',   name:'Luft',   col:'#8fcff0', dark:'#3f8fc0', light:'#ffffff', shot:320 },
 ];
 const GUARD_SPEED = [80, 90, 100, 105], SLEEP_T = [[5.2, 7], [4.4, 6.2], [3.8, 5.4], [3.6, 5.0]], CONE = 220;
+// the 4th temple (air) stays a secret until the stone temple is won
+const ninjaSecretOpen = id => ((profiles[id || knightId].unlocked || {}).ninja || 1) >= 4;
 const masterTitle = (k, i) => NBOSS[i].name + 'meister' + (k.sex === 'f' ? 'in' : '');
 const ELEMENT_SVG = i => {
   const b = NBOSS[i];
@@ -4641,7 +4643,7 @@ const HOWTO = {
 };
 function syncProgress(){
   for (const el of document.querySelectorAll('[data-prog]')){
-    const id = el.dataset.prog, n = LV().length;
+    const id = el.dataset.prog, n = mode === 'ninja' && !ninjaSecretOpen(id) ? 3 : LV().length;
     let done = 0; for (let i = 0; i < n; i++) if (bestFor(mode, i, id) !== undefined) done++;
     done = Math.max(done, Math.min(n, (profiles[id].unlocked[mode] || 1) - 1));
     el.textContent = done === 0 ? 'Noch kein Level' : done === n ? `Alle ${n} Level!` : `${done} von ${n} Leveln`;
@@ -4665,6 +4667,7 @@ function openLevels(){
   const box = $('lvgrid'); box.innerHTML = '';
   const sp = mode === 'space';
   LV().forEach((L, i) => {
+    if (mode === 'ninja' && i === 3 && !ninjaSecretOpen()) return;
     const b = document.createElement('button'); b.className = 'lv';
     const sc = mode === 'school';
     const open = i < unlockedFor(mode); b.disabled = !open;
@@ -4695,7 +4698,7 @@ function showWin(){
   const nj = !!lvl.ninja;
   $('msgStars').innerHTML = ratingHtml(got, true) + `<br>${nj ? SCROLL_SVG : sc ? CANDY_SVG : jd ? CRYSTAL_SVG : pt ? BALLOON_SVG : STAR_SVG} ${got} von ${lvl.totalStars}` + (newRecord ? ' <span class="record">Neuer Rekord!</span>' : ` <span class="recordold">Rekord: ${bestFor(lvl.mode, lvlIndex)}</span>`);
   const f = k.sex === 'f';
-  $('msgText').textContent = nj ? `${k.name} hat den ${NBOSS[lvl.i].name}-Meister besiegt und ist jetzt ${masterTitle(k, lvl.i)}!` + (last ? ` Damit ${f ? 'ist sie eine echte Ninja-Meisterin' : 'ist er ein echter Ninja-Meister'}.` : ` Als Nächstes: ${L[lvlIndex + 1].name}!`) : pt ? (last ? `${k.name} hat alle Geschenke gebracht. Das war die schönste Party!` : `${k.name} hat das Geschenk auf den Geburtstagstisch gestellt. Als Nächstes: ${L[lvlIndex + 1].name}!`) : last ? (sp ? `${k.name} ist ${f ? 'die mutigste Astronautin' : 'der mutigste Astronaut'} im ganzen Weltall.` : sc ? `${k.name} ist das fröhlichste Schulkind in ganz Bützow.` : jd ? `${k.name} ist ${f ? 'die mutigste junge' : 'der mutigste junge'} Jedi der ganzen Galaxis.` : `${k.name} ist ${f ? 'die tapferste Ritterin' : 'der tapferste Ritter'} im ganzen Land.`) : `${k.name} hat ${sp ? 'die Raumstation' : sc ? 'die Schule' : jd ? (f ? 'ihr Raumschiff' : 'sein Raumschiff') : 'die Burg'} erreicht. Als Nächstes: ${L[lvlIndex + 1].name}!`;
+  $('msgText').textContent = nj ? `${k.name} hat den ${NBOSS[lvl.i].name}-Meister besiegt und ist jetzt ${masterTitle(k, lvl.i)}!` + (lvlIndex === 2 ? ' Und schau mal: Ein geheimer Tempel ist aufgetaucht!' : last ? ` Damit ${f ? 'ist sie eine echte Ninja-Meisterin' : 'ist er ein echter Ninja-Meister'}.` : ` Als Nächstes: ${L[lvlIndex + 1].name}!`) : pt ? (last ? `${k.name} hat alle Geschenke gebracht. Das war die schönste Party!` : `${k.name} hat das Geschenk auf den Geburtstagstisch gestellt. Als Nächstes: ${L[lvlIndex + 1].name}!`) : last ? (sp ? `${k.name} ist ${f ? 'die mutigste Astronautin' : 'der mutigste Astronaut'} im ganzen Weltall.` : sc ? `${k.name} ist das fröhlichste Schulkind in ganz Bützow.` : jd ? `${k.name} ist ${f ? 'die mutigste junge' : 'der mutigste junge'} Jedi der ganzen Galaxis.` : `${k.name} ist ${f ? 'die tapferste Ritterin' : 'der tapferste Ritter'} im ganzen Land.`) : `${k.name} hat ${sp ? 'die Raumstation' : sc ? 'die Schule' : jd ? (f ? 'ihr Raumschiff' : 'sein Raumschiff') : 'die Burg'} erreicht. Als Nächstes: ${L[lvlIndex + 1].name}!`;
   $('msgA').textContent = last ? 'Nochmal von vorn' : 'Nächstes Level';
   $('msgA').onclick = () => { sfx('click'); startLevel(last ? 0 : lvlIndex + 1); };
   $('msgB').textContent = 'Zum Menü';
