@@ -4214,7 +4214,8 @@ function drawSailor(c, k, o){
   c.translate(0, bob);
   // shirt in the kid's colour, white sailor collar with a blue stripe
   c.fillStyle = k.color; rr(c, -11, -38, 22, 24, 8); c.fill();
-  fitText(c, k.letter, 1, -24, 18, 12, k.ink || '#ffffff');
+  if (o.flip){ c.save(); c.translate(1, -24); c.scale(-1, 1); fitText(c, k.letter, 0, 0, 18, 12, k.ink || '#ffffff'); c.restore(); }
+  else fitText(c, k.letter, 1, -24, 18, 12, k.ink || '#ffffff');
   c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(-11, -37); c.lineTo(-13, -29); c.lineTo(-3, -31); c.lineTo(1, -37); c.closePath(); c.fill();
   c.strokeStyle = '#2f6fe0'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-11, -34); c.lineTo(-4, -33.5); c.stroke();
   c.fillStyle = '#e8333f'; c.beginPath(); c.moveTo(1, -37); c.lineTo(5, -31); c.lineTo(-1, -32); c.closePath(); c.fill();
@@ -4260,8 +4261,10 @@ function renderScale(){
   }
   const inGame = state !== 'menu' && state !== 'levels';
   if (p && inGame){
-    g.save(); g.translate(p.x, p.y);
-    drawSailor(g, KNIGHTS[knightId], { phase:p.phase, air:p.air, walk:p.walk > 0, t, cheer: p.cheer > 0 || state === 'win' || state === 'won', sad: p.sad > 0 });
+    // face the way the sailor walks: mirrored while walking to the left belt
+    const flip = p.walk > 0 && p.side === 'L';
+    g.save(); g.translate(p.x, p.y); if (flip) g.scale(-1, 1);
+    drawSailor(g, KNIGHTS[knightId], { flip, phase:p.phase, air:p.air, walk:p.walk > 0, t, cheer: p.cheer > 0 || state === 'win' || state === 'won', sad: p.sad > 0 });
     g.restore();
   }
   if (inGame){
