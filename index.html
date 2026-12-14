@@ -205,6 +205,7 @@ h2{margin:0;font-weight:800;font-size:clamp(26px,4.6vw,38px);line-height:1.05;te
       <button class="role" data-mode="jedi" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M6 19 18 5" stroke="#9cc0ff" stroke-width="5"/><path d="M6 19 18 5" stroke="#ffffff" stroke-width="2"/><path d="M4 21l3.5-3.5" stroke="currentColor" stroke-width="3.4"/></svg>Junger Jedi</button>
       <button class="role" data-mode="ninja" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.4 7.1L21.5 12l-7.1 2.4L12 21.5l-2.4-7.1L2.5 12l7.1-2.4z" fill="#cfd6e3" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>Ninja</button>
       <button class="role" data-mode="tens" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="6.5" cy="7" r="3.5" fill="#8a8f99" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="7" r="3.5" fill="#8a8f99" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="13.5" r="8" fill="#c9cdd6" stroke="currentColor" stroke-width="1.8"/><path d="M5 12.5c2-2 5-2 7 0 2-2 5-2 7 0-1 2.5-3 3-5 2-1 1-3 1-4 0-2 1-4 .5-5-2z" fill="#3a3d45"/><circle cx="12" cy="17" r="1.6" fill="#3a3d45"/></svg>Zehnerfreunde</button>
+      <button class="role" data-mode="scale" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M7 20h10M4 7h16" /><path d="M4 7l-2.5 6h5zM20 7l-2.5 6h5z" fill="#d9a441"/><circle cx="12" cy="4" r="1.6" fill="#d9a441"/></svg>ZahlenWaage</button>
     </div>
     <p class="lead">Und wer spielt?</p>
     <div class="cards">
@@ -283,6 +284,7 @@ function roleLabel(k, m){
   if (m === 'jedi') return `${art} ${adj} junge Jedi`;
   if (m === 'ninja') return `${art} ${adj} Ninja`;
   if (m === 'tens') return `${art} ${adj} ${f ? 'Zehnerfreundin' : 'Zehnerfreund'}`;
+  if (m === 'scale') return `${art} ${adj} ${f ? 'Matrosin' : 'Matrose'}`;
   return `${art} ${adj} ${f ? 'Ritterin' : 'Ritter'}`;
 }
 
@@ -376,7 +378,7 @@ const bestFor = (m, i, id) => (profiles[id || knightId].best || {})[m + '-' + i]
 let newRecord = false;
 function recordWin(m, i, count){
   count = Math.min(count, GOAL_POINTS);
-  const pr = prof(), L = m === 'space' ? SLEVELS : m === 'school' ? KLEVELS : m === 'jedi' ? JLEVELS : m === 'party' ? PLEVELS : m === 'ninja' ? NLEVELS : m === 'tens' ? TLEVELS : LEVELS;
+  const pr = prof(), L = m === 'space' ? SLEVELS : m === 'school' ? KLEVELS : m === 'jedi' ? JLEVELS : m === 'party' ? PLEVELS : m === 'ninja' ? NLEVELS : m === 'tens' ? TLEVELS : m === 'scale' ? WLEVELS : LEVELS;
   pr.unlocked[m] = Math.max(unlockedFor(m), Math.min(L.length, i + 2));
   if (!pr.best) pr.best = {};
   const prev = pr.best[m + '-' + i];
@@ -384,7 +386,7 @@ function recordWin(m, i, count){
   if (newRecord) pr.best[m + '-' + i] = count;
   save('profiles', profiles);
 }
-if (!['space', 'school', 'jedi', 'party', 'ninja', 'tens'].includes(mode)) mode = 'knight';
+if (!['space', 'school', 'jedi', 'party', 'ninja', 'tens', 'scale'].includes(mode) || (mode === 'scale' && !load('cheat', false))) mode = 'knight';
 if (!KNIGHTS[knightId]) knightId = 'moritz';
 
 /* ---------- sound ---------- */
@@ -531,7 +533,7 @@ function buildLevel(i, m){
     boss: ninja ? { active:false, done:false, hits:0, state:'wait', timer:0, x:0, oy:0, vy:0, t:0, fightT:0, shots:[], stars:[], flash:0 } : null };
 }
 let lvl = buildLevel(0);
-const LV = () => mode === 'space' ? SLEVELS : mode === 'school' ? KLEVELS : mode === 'jedi' ? JLEVELS : mode === 'party' ? PLEVELS : mode === 'ninja' ? NLEVELS : mode === 'tens' ? TLEVELS : LEVELS;
+const LV = () => mode === 'space' ? SLEVELS : mode === 'school' ? KLEVELS : mode === 'jedi' ? JLEVELS : mode === 'party' ? PLEVELS : mode === 'ninja' ? NLEVELS : mode === 'tens' ? TLEVELS : mode === 'scale' ? WLEVELS : LEVELS;
 function tileAt(c, r){
   if (r < 0) return ' ';
   if (c < 0 || c >= lvl.cols) return r >= 9 ? '#' : ' ';
@@ -2844,6 +2846,7 @@ function startLevel(i){
   if (mode === 'space'){ lvl = buildSpace(i); p = newAstro(); }
   else if (mode === 'party'){ lvl = buildParty(i); p = newPartyPlayer(); partyCamera(0, true); for (const k of [2, 4]) spawnRoller(k); }
   else if (mode === 'tens'){ lvl = buildTens(i); p = newTensPlayer(); }
+  else if (mode === 'scale'){ lvl = buildScale(i); p = newScalePlayer(); }
   else { lvl = buildLevel(i, mode); p = newPlayer(60, GY); }
   cp = { x:60, y:GY };
   hearts = 3; got = 0; projs = []; parts = []; playT = 0;
@@ -3893,6 +3896,359 @@ function renderTens(){
   if (inGame){ drawTenFrame(); drawCoinColumn(); }
 }
 
+/* =====================================================================
+   ZAHLENWAAGE (balance scale): a little sailor stands under a conveyor
+   belt and hops to bump a ten frame (or a numbered crate) up into the pan
+   above. Goal: bring the big apothecary scale into balance.
+   ===================================================================== */
+const WTHEMES = [
+  { skyTop:'#8fd3ff', skyBot:'#e6f7ff', sea:'#3fa7d6', seaDark:'#2a86b8', sun:'#ffe066' },
+  { skyTop:'#7cc4f5', skyBot:'#fff3d6', sea:'#2f9bc8', seaDark:'#1f7aa6', sun:'#ffd23f' },
+  { skyTop:'#ff9a6b', skyBot:'#ffe3a8', sea:'#3a7fb8', seaDark:'#2a5f92', sun:'#fff1c9' },
+  { skyTop:'#a8dcff', skyBot:'#f2fbff', sea:'#4aa8c8', seaDark:'#2f86a6', sun:'#ffe066' },
+  { skyTop:'#6fb4e8', skyBot:'#dff1ff', sea:'#2d8fb8', seaDark:'#1d6f96', sun:'#ffd23f' },
+  { skyTop:'#7a6bd8', skyBot:'#ffc8a8', sea:'#3a6fb0', seaDark:'#27508a', sun:'#ffe2b0' },
+];
+const WLEVELS = [
+  { name:'Kleiner Hafen', sub:'Zehnerfelder auf langsamen Bändern', speed:70 },
+  { name:'Fischmarkt', sub:'Die Bänder laufen schneller', speed:95 },
+  { name:'Leuchtturm-Kai', sub:'Flinke Bänder – genau hinschauen!', speed:120 },
+  { name:'Kistenlager', sub:'Jetzt fahren Kisten mit Zahlen', speed:70, crates:true },
+  { name:'Containerhafen', sub:'Kisten auf schnelleren Bändern', speed:95, crates:true },
+  { name:'Großer Frachter', sub:'Flinke Kisten – der Meister-Level!', speed:120, crates:true },
+];
+const W_BELT_Y = 405, W_GROUND = 528, W_PIVOT_Y = 104, W_SPACING = 150;
+const wArm = () => Math.min(215, W * 0.2);
+const wKidX = side => W / 2 + (side === 'L' ? -1 : 1) * (95 + (W / 2 - 95) * 0.4);
+const wPanX = side => W / 2 + (side === 'L' ? -1 : 1) * wArm() * Math.cos(lvl.ang);
+const wPanY = side => W_PIVOT_Y + (side === 'L' ? -1 : 1) * wArm() * Math.sin(lvl.ang) + 122;
+const wSum = side => lvl.pans[side].reduce((a, n) => a + n, 0);
+function buildScale(i){
+  const L = WLEVELS[i];
+  const lv = { scale:true, mode:'scale', i, th:WTHEMES[i], L, crates:!!L.crates, width:4000, totalStars:GOAL_POINTS, scroll:0,
+    pans:{ L:[], R:[] }, ang:0, angV:0, belts:{ L:[], R:[] }, round:0, tries:0, coins:[], fx:[], pops:[], phase:'play', phaseT:0,
+    signs:[], cps:[], enemies:[], stars:[] };
+  return lv;
+}
+function newScalePlayer(){ return { side:'R', x:0, y:W_GROUND, vy:0, air:false, phase:0, walk:0, walkFrom:'R', holdUsed:-1, jumpBuf:0, cheer:0, sad:0, bonked:false, hidden:false, rot:0, freeze:0 }; }
+// upright ten frame, filled from the bottom: 'five' = left column first, 'double' = pairs left/right
+function wDotCells(n, rep){
+  const out = [];
+  for (let k = 0; k < n; k++) out.push(rep === 'five' ? (k < 5 ? [0, k] : [1, k - 5]) : [k % 2, Math.floor(k / 2)]);
+  return out;
+}
+function wNewRound(){
+  lvl.rep = lvl.round % 2 === 0 ? 'five' : 'double';
+  // two numbers on one side, one on the other; the difference is 1..10
+  let a, b, c;
+  do { a = rnd(1, 9); b = rnd(1, 9); c = rnd(1, 10); } while (a + b - c < 1 || a + b - c > 10);
+  if (Math.random() < 0.5) lvl.pans = { L:[a, b], R:[c] }; else lvl.pans = { L:[c], R:[a, b] };
+  lvl.tries = 0; lvl.phase = 'play'; lvl.ang = wTargetAng() * 0.4; lvl.angV = 0;
+  lvl.belts = { L:[], R:[] };
+  wRecalc(true);
+  for (const side of ['L', 'R']) wPrefill(side);
+}
+function wTargetAng(){ const d = wSum('R') - wSum('L'); return Math.max(-0.24, Math.min(0.24, d * 0.03)); }
+// which side is lighter, what number would balance, and when it has to show up on that belt
+function wRecalc(fresh){
+  const d = wSum('L') - wSum('R');
+  lvl.light = d > 0 ? 'R' : 'L'; lvl.need = Math.min(10, Math.abs(d));
+  const belt = lvl.belts[lvl.light], kx = wKidX(lvl.light), dir = lvl.light === 'L' ? 1 : -1;
+  const ahead = belt.filter(it => !it.got && (kx - it.x) * dir > 20);
+  if (!fresh && ahead.some(it => it.n === lvl.need)) { lvl.cd = 99; return; }
+  lvl.cd = rnd(1, Math.max(1, 5 - ahead.length));
+}
+function wNextNum(side){
+  if (side === lvl.light && lvl.need > 0){
+    lvl.cd--;
+    if (lvl.cd <= 0){ lvl.cd = 99; return lvl.need; }
+    let n; do { n = rnd(1, 10); } while (n === lvl.need); return n;
+  }
+  return rnd(1, 10);
+}
+function wSpawn(side, x){ lvl.belts[side].push({ n:wNextNum(side), x, got:false, rep:lvl.rep }); }
+function wPrefill(side){
+  // items already waiting upstream of the kid, nearest first, so nobody has to wait long
+  const dir = side === 'L' ? 1 : -1, kx = wKidX(side);
+  for (let k = 0; ; k++){ const x = kx - dir * (90 + k * W_SPACING); if (side === 'L' ? x < -40 : x > W + 40) break; wSpawn(side, x); }
+}
+function updateScale(dt, active){
+  const sp = lvl.L.speed;
+  for (const f of lvl.fx) f.life -= dt;
+  for (const q of lvl.pops){ q.life -= dt; q.y -= 40 * dt; } lvl.pops = lvl.pops.filter(q => q.life > 0);
+  if (!lvl.round && !lvl.started){ lvl.started = true; wNewRound(); }
+  // belts run towards the openings in the middle
+  for (const side of ['L', 'R']){
+    const dir = side === 'L' ? 1 : -1, belt = lvl.belts[side], end = W / 2 - dir * 85;
+    for (const it of belt) it.x += dir * sp * dt;
+    const kx = wKidX(side);
+    for (const it of belt){
+      // the right number went past the sailor: it comes again among the next four
+      if (!it.passed && (it.x - kx) * dir > 40){ it.passed = true; if (side === lvl.light && it.n === lvl.need && !it.got && lvl.phase === 'play' && lvl.cd > 4) lvl.cd = rnd(1, 4); }
+      if ((it.x - end) * dir > 0) it.gone = true;
+    }
+    lvl.belts[side] = belt.filter(it => !it.gone);
+    const b = lvl.belts[side];
+    if (!b.length) wSpawn(side, side === 'L' ? -40 : W + 40);
+    else if (side === 'L'){ const m = Math.min(...b.map(it => it.x)); if (m >= -40 + W_SPACING) wSpawn(side, m - W_SPACING); }
+    else { const m = Math.max(...b.map(it => it.x)); if (m <= W + 40 - W_SPACING) wSpawn(side, m + W_SPACING); }
+  }
+  // the scale swings towards its new position
+  const ta = wTargetAng(); lvl.angV += ((ta - lvl.ang) * 30 - lvl.angV * 4.5) * dt; lvl.ang += lvl.angV * dt;
+  // flying items land in the pan
+  for (const f of lvl.fx) if (f.kind === 'fly' && f.life <= 0 && !f.done){ f.done = true; lvl.pans[f.side].push(f.n); sfx('clang'); lvl.phase = 'weigh'; lvl.phaseT = 1.4; }
+  lvl.fx = lvl.fx.filter(f => f.life > 0);
+  if (lvl.phase === 'weigh' && active){
+    lvl.phaseT -= dt;
+    if (lvl.phaseT <= 0){
+      const d = wSum('L') - wSum('R');
+      if (d === 0){
+        const kind = lvl.tries <= 1 ? 'gold' : lvl.tries === 2 ? 'silver' : lvl.tries === 3 ? 'bronze' : 'white';
+        lvl.phase = 'done'; lvl.phaseT = 1.6; lvl.coinKind = kind; p.cheer = 1.4; sfx('win');
+        confetti(W / 2, W_PIVOT_Y + 20, 34);
+        lvl.pops.push({ x: W / 2, y: W_PIVOT_Y + 150, txt:'Gleichgewicht!', life:1.5 });
+        lvl.fx.push({ kind:'coin', coin:kind, x: W / 2, y: W_PIVOT_Y, life:1.1, max:1.1 });
+      } else if (lvl.tries >= 4){
+        // fourth miss: the scale shows the answer and the round ends with one point
+        const side = d > 0 ? 'R' : 'L', n = Math.abs(d);
+        lvl.pops.push({ x: W / 2, y: W_PIVOT_Y + 150, txt:`Hier fehlte die ${n}`, life:1.8 });
+        for (let rest = n, k = 0; rest > 0; rest -= 10, k++) lvl.fx.push({ kind:'fly', side, n:Math.min(10, rest), rep:lvl.rep, x0: wPanX(side), y0: -40, life:0.8 + k * 0.35, max:0.8 + k * 0.35 });
+        lvl.phase = 'auto'; lvl.phaseT = 0.8; lvl.tries = 4;
+      } else {
+        p.sad = 1; sfx('boing');
+        lvl.pops.push({ x: W / 2, y: W_PIVOT_Y + 150, txt: 'Noch schief!', life:1.2 });
+        lvl.phase = 'play'; wRecalc(false);
+      }
+    }
+  } else if (lvl.phase === 'auto' && active){
+    // wait for the helper item to land, the 'fly' handler switches to 'weigh' (tries stays at 4 = white coin)
+  } else if (lvl.phase === 'done' && active){
+    lvl.phaseT -= dt;
+    if (lvl.phaseT <= 0){
+      lvl.coins.push(lvl.coinKind); got += COIN[lvl.coinKind].v;
+      if (lvl.coins.length >= 10){ state = 'win'; endT = 2.8; recordWin('scale', lvlIndex, got); confetti(W / 2, 120, 80); return; }
+      lvl.round++; wNewRound();
+    }
+  }
+  if (!p || !active) return;
+  // the sailor: hop (tap) or walk to the other belt (hold)
+  p.phase += dt * 8; if (p.cheer > 0) p.cheer -= dt; if (p.sad > 0) p.sad -= dt;
+  const heldT = input.down ? now() - input.t0 : 0;
+  if (p.walk > 0){
+    p.walk = Math.max(0, p.walk - dt / 1.1);
+    const k = 1 - p.walk, e = k * k * (3 - 2 * k); p.x = wKidX(p.walkFrom) + (wKidX(p.side) - wKidX(p.walkFrom)) * e;
+    p.jumpBuf = 0;
+  } else {
+    p.x = wKidX(p.side);
+    if (input.down && heldT >= HOLD && !p.air && p.holdUsed !== input.t0){ p.holdUsed = input.t0; p.walkFrom = p.side; p.side = p.side === 'L' ? 'R' : 'L'; p.walk = 1; sfx('click'); }
+    if (p.jumpBuf > 0 && !p.air){ p.vy = -470; p.air = true; p.bonked = false; sfx('jump'); }
+  }
+  p.jumpBuf -= dt;
+  if (p.air){
+    p.vy += 2400 * dt; p.y += p.vy * dt;
+    const headY = p.y - 74;
+    if (!p.bonked && p.vy < 0 && headY <= W_BELT_Y + 18){
+      p.bonked = true; p.vy = 120; p.y = W_BELT_Y + 18 + 74;
+      // bump the item right above up into the pan
+      const it = lvl.phase === 'play' ? lvl.belts[p.side].find(q => !q.got && Math.abs(q.x - p.x) < 34) : null;
+      if (it){
+        it.got = true; it.gone = true; lvl.tries++;
+        lvl.fx.push({ kind:'fly', side:p.side, n:it.n, rep:it.rep, x0:it.x, y0:W_BELT_Y - 44, life:0.75, max:0.75 });
+        lvl.phase = 'fly'; sfx('star'); sparkle(it.x, W_BELT_Y - 30, '#ffffff', 10);
+      } else sfx('stomp');
+    }
+    if (p.y >= W_GROUND){ p.y = W_GROUND; p.vy = 0; p.air = false; }
+  }
+}
+
+/* ---------- drawing ---------- */
+function drawTenFrameUp(c, x, yb, cs, n, rep){ // bottom-centre at (x, yb)
+  const w = cs * 2, h = cs * 5, x0 = x - w / 2, y0 = yb - h;
+  c.fillStyle = '#ffffff'; c.fillRect(x0, y0, w, h);
+  c.strokeStyle = '#1d1d24'; c.lineWidth = Math.max(1.2, cs * 0.1);
+  for (let i = 0; i <= 2; i++){ c.beginPath(); c.moveTo(x0 + i * cs, y0); c.lineTo(x0 + i * cs, y0 + h); c.stroke(); }
+  for (let j = 0; j <= 5; j++){ c.beginPath(); c.moveTo(x0, y0 + j * cs); c.lineTo(x0 + w, y0 + j * cs); c.stroke(); }
+  c.fillStyle = '#111116';
+  for (const [col, row] of wDotCells(n, rep)){ circ(c, x0 + col * cs + cs / 2, y0 + h - row * cs - cs / 2, cs * 0.36); c.fill(); }
+}
+function drawCrate(c, x, yb, s, n){
+  const w = 44 * s, h = 40 * s, x0 = x - w / 2, y0 = yb - h;
+  c.fillStyle = '#c98a4b'; c.fillRect(x0, y0, w, h);
+  c.fillStyle = '#b07538'; for (let k = 1; k < 4; k++) c.fillRect(x0, y0 + k * h / 4 - 1 * s, w, 2 * s);
+  c.strokeStyle = '#7a4a22'; c.lineWidth = 3 * s; c.strokeRect(x0 + 1.5 * s, y0 + 1.5 * s, w - 3 * s, h - 3 * s);
+  c.fillStyle = '#fff6e0'; rr(c, x - 14 * s, y0 + h / 2 - 13 * s, 28 * s, 26 * s, 5 * s); c.fill();
+  drawDigit2(c, n, x, y0 + h / 2, 19 * s, '#24305e', 3.2 * s);
+}
+function drawDigit2(c, n, x, y, h, col, lw){
+  const str = String(n);
+  if (str.length === 1){ drawDigit(c, str, x, y, h, col, lw); return; }
+  const gw = 0.55 * h; drawDigit(c, str[0], x - gw / 2, y, h, col, lw); drawDigit(c, str[1], x + gw / 2, y, h, col, lw);
+}
+function drawItem(c, it, x, yb, s){
+  if (lvl.crates) drawCrate(c, x, yb, s * 1.3, it.n); else drawTenFrameUp(c, x, yb, 16 * s, it.n, it.rep);
+}
+function drawHarborBg(){
+  const th = lvl.th, gr = g.createLinearGradient(0, 0, 0, 300); gr.addColorStop(0, th.skyTop); gr.addColorStop(1, th.skyBot);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.fillStyle = th.sun; circ(g, W * 0.86, 70, 34); g.fill();
+  for (let i = 0; i < 5; i++){ const x = mod(i * 260 + 40 - t * 9, W + 320) - 160; cloud(x, 40 + (i % 3) * 30, 0.6 + hash(i + 4) * 0.4); }
+  // sea with a far coast
+  const hy = 250;
+  g.fillStyle = '#7fb08a'; g.beginPath(); g.moveTo(0, hy); for (let x = 0; x <= W; x += 40) g.lineTo(x, hy - 12 - Math.sin(x * 0.01) * 8); g.lineTo(W, hy); g.closePath(); g.fill();
+  g.fillStyle = th.sea; g.fillRect(0, hy, W, H - hy);
+  g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 2;
+  for (let r = 0; r < 6; r++){ const y = hy + 18 + r * 34; for (let x = -mod(t * 20 + r * 37, 90); x < W; x += 90){ g.beginPath(); g.arc(x, y, 10, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); } }
+  // lighthouse on a little rock
+  const lx = W * 0.08;
+  g.fillStyle = '#6a6f78'; g.beginPath(); g.ellipse(lx, hy + 6, 40, 12, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(lx - 14, hy); g.lineTo(lx - 9, hy - 96); g.lineTo(lx + 9, hy - 96); g.lineTo(lx + 14, hy); g.closePath(); g.fill();
+  g.fillStyle = '#e8333f'; for (const k of [0, 2]){ const y1 = hy - 24 - k * 24; g.fillRect(lx - 13 + k * 1.4, y1 - 24, 26 - k * 2.8, 24); }
+  g.fillStyle = '#24305e'; g.fillRect(lx - 11, hy - 112, 22, 16); g.fillStyle = '#ffe066'; g.fillRect(lx - 7, hy - 109, 14, 10);
+  g.fillStyle = '#e8333f'; g.beginPath(); g.moveTo(lx - 13, hy - 112); g.lineTo(lx, hy - 124); g.lineTo(lx + 13, hy - 112); g.closePath(); g.fill();
+  if (Math.sin(t * 2) > 0){ g.fillStyle = 'rgba(255,240,150,.35)'; g.beginPath(); g.moveTo(lx, hy - 104); g.lineTo(lx + 90, hy - 124); g.lineTo(lx + 90, hy - 84); g.closePath(); g.fill(); }
+  // a sailing ship and a freighter far out
+  const sx = mod(W * 0.3 + t * 8, W + 200) - 100;
+  g.fillStyle = '#8a5a3a'; g.beginPath(); g.moveTo(sx - 30, hy - 6); g.lineTo(sx + 30, hy - 6); g.lineTo(sx + 22, hy + 4); g.lineTo(sx - 22, hy + 4); g.closePath(); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(sx, hy - 50); g.lineTo(sx, hy - 8); g.lineTo(sx + 24, hy - 10); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(sx - 3, hy - 44); g.lineTo(sx - 3, hy - 9); g.lineTo(sx - 20, hy - 10); g.closePath(); g.fill();
+  const fx = W * 0.7;
+  g.fillStyle = '#2f4a6a'; g.fillRect(fx - 70, hy - 14, 140, 14);
+  const cc = ['#e8333f', '#2fb35a', '#ffc21f', '#2f6fe0'];
+  for (let i = 0; i < 6; i++){ g.fillStyle = cc[i % 4]; g.fillRect(fx - 60 + i * 18, hy - 26 - (i % 2) * 10, 16, 12 + (i % 2) * 10); }
+  g.fillStyle = '#ffffff'; g.fillRect(fx + 46, hy - 36, 18, 22);
+  // gulls
+  g.strokeStyle = '#ffffff'; g.lineWidth = 2.2;
+  for (let i = 0; i < 3; i++){ const gx = mod(i * 330 + t * (24 + i * 6), W + 100) - 50, gy = 120 + i * 30 + Math.sin(t * 2 + i) * 8, f = Math.sin(t * 6 + i) * 4;
+    g.beginPath(); g.moveTo(gx - 10, gy - f); g.quadraticCurveTo(gx - 5, gy - 6, gx, gy); g.quadraticCurveTo(gx + 5, gy - 6, gx + 10, gy - f); g.stroke(); }
+  // the quay: wooden planks and a stone edge
+  g.fillStyle = '#9a8f80'; g.fillRect(0, 470, W, H - 470);
+  g.fillStyle = '#b8ad9c'; g.fillRect(0, 470, W, 8);
+  g.strokeStyle = '#857a6b'; g.lineWidth = 1.5; for (let x = -mod(0, 60); x < W; x += 60){ g.beginPath(); g.moveTo(x, 478); g.lineTo(x, H); g.stroke(); }
+  // bollard and life ring
+  g.fillStyle = '#3a3d45'; rr(g, W - 40, 486, 22, 26, 6); g.fill(); rr(g, W - 44, 482, 30, 8, 4); g.fill();
+  g.strokeStyle = '#ff5d3a'; g.lineWidth = 7; circ(g, 26, 500, 14); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 7; g.setLineDash([7, 7]); circ(g, 26, 500, 14); g.stroke(); g.setLineDash([]);
+}
+function drawBelt(side){
+  const dir = side === 'L' ? 1 : -1, x0 = side === 'L' ? -20 : W / 2 + 95, x1 = side === 'L' ? W / 2 - 95 : W + 20, y = W_BELT_Y;
+  // legs (away from where the sailor stands)
+  g.fillStyle = '#5a606b';
+  for (const lx of side === 'L' ? [20, W / 2 - 130] : [W - 26, W / 2 + 124]) g.fillRect(lx, y + 16, 8, W_GROUND - y - 16);
+  g.fillStyle = '#2b2f38'; rr(g, x0, y, x1 - x0, 18, 9); g.fill();
+  g.fillStyle = '#454b57'; rr(g, x0 + 2, y + 2, x1 - x0 - 4, 6, 3); g.fill();
+  g.fillStyle = '#8a919e'; const off = mod(t * lvl.L.speed * dir, 24);
+  for (let x = x0 + off; x < x1; x += 24){ circ(g, x, y + 11, 3); g.fill(); }
+}
+function drawScaleBody(){
+  const cx = W / 2, brass = '#d9a441', brassD = '#a8742a', brassL = '#f3cf72';
+  // pedestal with the two black openings where the belts end
+  g.fillStyle = '#7a5a3a'; g.beginPath(); g.moveTo(cx - 125, W_GROUND); g.lineTo(cx - 105, 300); g.lineTo(cx + 105, 300); g.lineTo(cx + 125, W_GROUND); g.closePath(); g.fill();
+  g.fillStyle = '#8f6c48'; g.fillRect(cx - 112, 300, 224, 14);
+  g.fillStyle = brass; rr(g, cx - 120, 296, 240, 10, 5); g.fill();
+  for (const s of [-1, 1]){
+    const ox = cx + s * 78; g.fillStyle = '#0b0b10';
+    g.beginPath(); g.moveTo(ox - 26, W_BELT_Y + 20); g.lineTo(ox - 26, W_BELT_Y - 70); g.arc(ox, W_BELT_Y - 70, 26, Math.PI, 0); g.lineTo(ox + 26, W_BELT_Y + 20); g.closePath(); g.fill();
+    g.strokeStyle = brassD; g.lineWidth = 4; g.stroke();
+  }
+  // column
+  g.fillStyle = brass; rr(g, cx - 9, W_PIVOT_Y, 18, 200, 6); g.fill();
+  g.fillStyle = brassL; g.fillRect(cx - 5, W_PIVOT_Y + 6, 4, 190);
+  g.fillStyle = brassD; rr(g, cx - 18, 286, 36, 12, 5); g.fill();
+}
+function drawScaleTop(){
+  const cx = W / 2, A = wArm(), a = lvl.ang, brass = '#d9a441', brassD = '#a8742a', brassL = '#f3cf72';
+  // pointer and dial (shows balance)
+  const bal = lvl.phase === 'done';
+  g.fillStyle = '#fff6e0'; g.beginPath(); g.arc(cx, W_PIVOT_Y, 46, Math.PI * 1.15, Math.PI * 1.85); g.lineTo(cx, W_PIVOT_Y); g.closePath(); g.fill();
+  g.strokeStyle = brassD; g.lineWidth = 3; g.stroke();
+  g.strokeStyle = bal ? '#2fb35a' : '#24305e'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, W_PIVOT_Y - 46); g.lineTo(cx, W_PIVOT_Y - 36); g.stroke();
+  g.save(); g.translate(cx, W_PIVOT_Y); g.rotate(a);
+  g.strokeStyle = bal ? '#2fb35a' : '#e8333f'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -42); g.stroke();
+  // beam
+  g.fillStyle = brassD; rr(g, -A - 8, -6, 2 * A + 16, 12, 6); g.fill();
+  g.fillStyle = brass; rr(g, -A - 6, -5, 2 * A + 12, 8, 4); g.fill();
+  g.fillStyle = brassL; g.fillRect(-A, -4, 2 * A, 2);
+  for (const s of [-1, 1]){ g.fillStyle = brass; circ(g, s * A, 0, 9); g.fill(); g.fillStyle = brassD; circ(g, s * A, 0, 4); g.fill(); }
+  g.restore();
+  g.fillStyle = brassD; circ(g, cx, W_PIVOT_Y, 13); g.fill(); g.fillStyle = brassL; circ(g, cx, W_PIVOT_Y, 7); g.fill();
+  // pans hanging straight down
+  for (const side of ['L', 'R']){
+    const px = wPanX(side), hy = W_PIVOT_Y + (side === 'L' ? -1 : 1) * A * Math.sin(a), py = wPanY(side);
+    g.strokeStyle = '#8a6a3a'; g.lineWidth = 2;
+    for (const dx of [-70, 70]){ g.beginPath(); g.moveTo(px, hy + 6); g.lineTo(px + dx, py - 6); g.stroke(); }
+    // what lies in the pan
+    const items = lvl.pans[side], n = items.length, s = n > 4 ? 0.52 : 0.68, step = lvl.crates ? 44 * s + 3 : 32 * s + 4;
+    items.forEach((v, k) => drawItem(g, { n:v, rep:lvl.rep }, px + (k - (n - 1) / 2) * step, py - 2, s));
+    g.fillStyle = brassD; g.beginPath(); g.ellipse(px, py, 82, 10, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = brass; g.beginPath(); g.moveTo(px - 82, py); g.quadraticCurveTo(px, py + 44, px + 82, py); g.closePath(); g.fill();
+    g.fillStyle = brassL; g.beginPath(); g.ellipse(px - 30, py + 10, 18, 4, -0.2, 0, Math.PI * 2); g.fill();
+  }
+}
+function drawSailor(c, k, o){
+  const s = Math.sin(o.phase), run = o.walk;
+  const bob = run ? -Math.abs(Math.cos(o.phase)) * 3 : 0;
+  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+  if (o.cheer) c.translate(0, -Math.abs(Math.sin(o.t * 10)) * 8);
+  const leg = (hx, ang, back) => {
+    c.save(); c.translate(hx, -16 + bob); c.rotate(ang);
+    c.fillStyle = back ? '#1f2f5a' : '#26386b'; rr(c, -5, -2, 10, 11, 3); c.fill();
+    c.fillStyle = back ? shade(SKIN, -0.08) : SKIN; rr(c, -3.5, 8, 7, 5, 2); c.fill();
+    c.fillStyle = '#2a2a30'; rr(c, -5, 11, 13, 5, 3); c.fill();
+    c.restore();
+  };
+  const la = o.air ? 0.6 : run ? s * 0.8 : 0;
+  leg(-4, o.air ? 0.5 : -la, true); leg(4, o.air ? -0.6 : la, false);
+  c.translate(0, bob);
+  // shirt in the kid's colour, white sailor collar with a blue stripe
+  c.fillStyle = k.color; rr(c, -11, -38, 22, 24, 8); c.fill();
+  fitText(c, k.letter, 1, -24, 18, 12, k.ink || '#ffffff');
+  c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(-11, -37); c.lineTo(-13, -29); c.lineTo(-3, -31); c.lineTo(1, -37); c.closePath(); c.fill();
+  c.strokeStyle = '#2f6fe0'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-11, -34); c.lineTo(-4, -33.5); c.stroke();
+  c.fillStyle = '#e8333f'; c.beginPath(); c.moveTo(1, -37); c.lineTo(5, -31); c.lineTo(-1, -32); c.closePath(); c.fill();
+  drawHead(c, k, o);
+  // little white sailor cap
+  c.save(); c.translate(3, -71); c.rotate(-0.12);
+  c.fillStyle = '#e9edf3'; c.beginPath(); c.ellipse(0, 2, 15, 4.5, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(-11, 2); c.quadraticCurveTo(-11, -10, 0, -10); c.quadraticCurveTo(11, -10, 11, 2); c.closePath(); c.fill();
+  c.fillStyle = '#24305e'; c.fillRect(-11, -1, 22, 3);
+  c.restore();
+  // arm
+  c.fillStyle = k.color;
+  if (o.cheer || o.air){ rr(c, 4, -58, 7, 22, 3.5); c.fill(); c.fillStyle = SKIN; circ(c, 7.5, -59, 4); c.fill(); }
+  else { c.save(); c.translate(6, -34); c.rotate(run ? -s * 0.6 : 0.3); rr(c, -3.5, 0, 7, 15, 3.5); c.fill(); c.fillStyle = SKIN; circ(c, 0, 16, 3.6); c.fill(); c.restore(); }
+  c.restore();
+}
+function renderScale(){
+  if (!lvl.started){ lvl.started = true; wNewRound(); }
+  drawHarborBg();
+  drawScaleBody();
+  // belts and what rides on them; items slide into the dark openings
+  for (const side of ['L', 'R']){
+    drawBelt(side);
+    g.save(); g.beginPath(); if (side === 'L') g.rect(0, 0, W / 2 - 80, H); else g.rect(W / 2 + 80, 0, W, H); g.clip();
+    for (const it of lvl.belts[side]) if (!it.got) drawItem(g, it, it.x, W_BELT_Y, 1);
+    g.restore();
+  }
+  drawScaleTop();
+  // items flying from the belt into the pan
+  for (const f of lvl.fx){
+    const k = 1 - Math.max(0, f.life) / f.max;
+    if (f.kind === 'fly'){
+      const tx = wPanX(f.side), ty = wPanY(f.side) - 4, x = f.x0 + (tx - f.x0) * k, y = f.y0 + (ty - f.y0) * k - Math.sin(k * Math.PI) * 90;
+      drawItem(g, { n:f.n, rep:f.rep }, x, y, 1 - 0.5 * k);
+    } else if (f.kind === 'coin'){ const cp2 = wCoinPos(lvl.coins.length); drawCoin(f.x + (cp2.x - f.x) * k, f.y + (cp2.y - f.y) * k - Math.sin(k * Math.PI) * 60, 18 - k * 4, f.coin, false); }
+  }
+  const inGame = state !== 'menu' && state !== 'levels';
+  if (p && inGame){
+    g.save(); g.translate(p.x, p.y);
+    drawSailor(g, KNIGHTS[knightId], { phase:p.phase, air:p.air, walk:p.walk > 0, t, cheer: p.cheer > 0 || state === 'win' || state === 'won', sad: p.sad > 0 });
+    g.restore();
+  }
+  if (inGame){
+    for (let i = 0; i < 10; i++){ const c = wCoinPos(i); if (i >= lvl.coins.length){ g.strokeStyle = 'rgba(36,48,94,.4)'; g.lineWidth = 2.5; g.setLineDash([4, 4]); circ(g, c.x, c.y, 13); g.stroke(); g.setLineDash([]); } else drawCoin(c.x, c.y, 13, lvl.coins[i], false); }
+  }
+}
+const wCoinPos = i => ({ x: W / 2 + (i - 4.5) * 32, y: 26 });
+
 /* ---------- update ---------- */
 function updatePlayer(dt){
   const heldT = input.down ? now() - input.t0 : 0;
@@ -4116,10 +4472,11 @@ function step(dt){
     cam += 55 * dt; if (cam > lvl.width - W) cam = 0;
     if (lvl.party){ cam = 0; camY = (lvl.HH - H) * (0.5 + 0.5 * Math.sin(t * 0.25)); updateParty(dt, false); }
     else if (lvl.tens) updateTens(dt, false);
+    else if (lvl.scale) updateScale(dt, false);
     else lvl.space ? updateSpace(dt, false) : updateEnemies(dt, false);
     if (lvl.ninja){ updateGuards(dt, false); updateBoss(dt); }
   } else if (state === 'ready'){
-    readyT -= dt; if (lvl.party) partyCamera(dt, false); else if (lvl.tens) updateTens(dt, false); else lvl.space ? updateSpace(dt, false) : updateEnemies(dt, false);
+    readyT -= dt; if (lvl.party) partyCamera(dt, false); else if (lvl.tens) updateTens(dt, false); else if (lvl.scale) updateScale(dt, false); else lvl.space ? updateSpace(dt, false) : updateEnemies(dt, false);
     if (lvl.ninja) updateGuards(dt, false);
     if (readyT <= 0) state = 'play';
   } else if (state === 'play'){
@@ -4127,6 +4484,7 @@ function step(dt){
     if (lvl.party){ updatePartyPlayer(dt); updateParty(dt, true); collectStars(); collectHearts(); checkPartyGoal(); partyCamera(dt, false); }
     else if (lvl.space){ updateAstro(dt); updateSpace(dt, true); updateSpaceProjs(dt); collectStars(); collectHearts(); checkSpaceGoal(); for (const q of lvl.pops){ q.life -= dt; q.y -= 40 * dt; } lvl.pops = lvl.pops.filter(q => q.life > 0); }
     else if (lvl.tens) updateTens(dt, true);
+    else if (lvl.scale) updateScale(dt, true);
     else if (lvl.ninja){ updatePlayer(dt); updateGuards(dt, true); updateBoss(dt); updateNinja(dt); collectStars(); collectHearts(); }
     else { updatePlayer(dt); updateEnemies(dt, true); updateProjs(dt); if (lvl.jedi) updateJediFx(dt); collectStars(); collectHearts(); if (lvl.school){ suckSweets(dt); updateSchoolProps(dt); } checkGoal(); }
   } else if (state === 'dying'){
@@ -4136,8 +4494,8 @@ function step(dt){
     endT -= dt; lvl.giftAnim.t += dt; updateParty(dt, false);
     if (Math.random() < 0.2) confetti(lvl.tableX + (Math.random() - .5) * 220, lvl.goal.y - 200, 3);
     if (endT <= 0){ state = 'won'; showWin(); }
-  } else if (state === 'win' && lvl.tens){
-    endT -= dt; updateTens(dt, false); p.phase += dt * 8;
+  } else if (state === 'win' && (lvl.tens || lvl.scale)){
+    endT -= dt; if (lvl.tens) updateTens(dt, false); else updateScale(dt, false); p.phase += dt * 8;
     if (Math.random() < 0.25) confetti(W * (0.2 + Math.random() * 0.6), 80, 3);
     if (endT <= 0){ state = 'won'; showWin(); }
   } else if (state === 'win' && lvl.ninja){
@@ -4153,7 +4511,7 @@ function step(dt){
   }
   if (lvl && got > lvl.totalStars) got = lvl.totalStars; // extras help, but never more than 50
   if (p && (state === 'ready' || state === 'play' || state === 'win' || state === 'dying')){
-    if (lvl.tens) cam = 0;
+    if (lvl.tens || lvl.scale) cam = 0;
     else if (lvl.ninja && lvl.boss && lvl.boss.active){ const tc = Math.min(lvl.width - W, lvl.arenaX - 20); cam += (tc - cam) * Math.min(1, dt * 5); }
     else cam = Math.max(0, Math.min(lvl.width - W, p.x - W * 0.28));
   }
@@ -4955,7 +5313,7 @@ function drawHUD(){
     g.globalAlpha = 1;
   }
   if (lvlIndex === 0 && (state === 'play' || state === 'ready') && playT < 8 && !(lvl.tens && (lvl.overT > 0 || lvl.fullT > 0))){
-    const msg = lvl.tens ? 'Tippen = hoch  ·  Lang drücken = runter (ganz unten: bücken)' : lvl.space ? 'Drücken = hoch  ·  Loslassen = sinken  ·  Lang halten = Schutzschild' : lvl.school ? 'Hüpfen oder Tüte: Süßes einsammeln  ·  Lang drücken = Tüte saugt' : lvl.jedi ? 'Tippen = springen  ·  2× schnell tippen = Jedi-Rolle  ·  Lang drücken = Schild' : lvl.party ? 'Kurz tippen = springen  ·  Lang drücken = Geschenk hochwerfen' : lvl.ninja ? 'Tippen = springen  ·  2× tippen = Salto rückwärts  ·  Lang drücken am Versteck = verstecken' : 'Kurz tippen = springen  ·  Lang drücken = Schild';
+    const msg = lvl.scale ? 'Tippen = hüpfen  ·  Lang drücken = zur anderen Seite' : lvl.tens ? 'Tippen = hoch  ·  Lang drücken = runter (ganz unten: bücken)' : lvl.space ? 'Drücken = hoch  ·  Loslassen = sinken  ·  Lang halten = Schutzschild' : lvl.school ? 'Hüpfen oder Tüte: Süßes einsammeln  ·  Lang drücken = Tüte saugt' : lvl.jedi ? 'Tippen = springen  ·  2× schnell tippen = Jedi-Rolle  ·  Lang drücken = Schild' : lvl.party ? 'Kurz tippen = springen  ·  Lang drücken = Geschenk hochwerfen' : lvl.ninja ? 'Tippen = springen  ·  2× tippen = Salto rückwärts  ·  Lang drücken am Versteck = verstecken' : 'Kurz tippen = springen  ·  Lang drücken = Schild';
     g.font = `700 19px ${FONT}`; const tw = g.measureText(msg).width;
     g.globalAlpha = Math.min(1, (8 - playT) / 1);
     g.fillStyle = 'rgba(36,48,94,.82)'; rr(g, W / 2 - tw / 2 - 18, 74, tw + 36, 38, 19); g.fill();
@@ -4969,6 +5327,7 @@ function render(){
   g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   const th = lvl.th;
   if (lvl.party){ renderParty(); if (state !== 'menu' && state !== 'levels') drawHUD(); return; }
+  if (lvl.scale){ cam = 0; renderScale(); drawParts(); if (state !== 'menu' && state !== 'levels') drawHUD(); drawSchoolPops(); return; }
   if (lvl.tens){ cam = 0; renderTens(); drawParts(); if (state !== 'menu' && state !== 'levels') drawHUD(); drawSchoolPops(); return; }
   if (lvl.space) renderSpace();
   else if (lvl.school){
@@ -5044,6 +5403,14 @@ function drawPreviews(){
       x.save(); x.translate(92, 150); x.scale(1.75, 1.75);
       drawJedi(x, k, { phase: sh ? 0 : t * 11, air:false, shield: sh, t });
       x.restore();
+    } else if (mode === 'scale'){
+      x.fillStyle = '#bfe6ff'; circ(x, 100, 88, 78); x.fill();
+      x.save(); x.beginPath(); x.arc(100, 88, 78, 0, Math.PI * 2); x.clip(); x.fillStyle = '#3fa7d6'; x.fillRect(0, 100, 200, 100); x.restore();
+      x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 2; for (let i = 0; i < 3; i++){ x.beginPath(); x.arc(52 + i * 48 + Math.sin(t + i) * 4, 120, 8, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); }
+      x.fillStyle = '#b8ad9c'; ell(x, 100, 152, 70, 10); x.fill();
+      x.save(); x.translate(96, 150 - (sh ? Math.abs(Math.sin(t * 8)) * 16 : 0)); x.scale(1.75, 1.75);
+      drawSailor(x, k, { phase: t * 8, air: sh, walk:false, t });
+      x.restore();
     } else if (mode === 'tens'){
       x.fillStyle = '#ffd6ec'; circ(x, 100, 88, 78); x.fill();
       x.fillStyle = '#9be7d8'; x.beginPath(); x.moveTo(40, 120); x.lineTo(70, 60); x.lineTo(100, 120); x.closePath(); x.fill();
@@ -5092,6 +5459,7 @@ const HOWTO = {
   jedi: 'Dein junger Jedi läuft von allein. <b>Kurz tippen</b>: springen. <b>2× schnell tippen</b>: Jedi-Rolle – du springst in der Luft noch einmal hoch und erreichst die hoch schwebenden Kristalle. In der Rolle bist du geschützt und rollst Roboter um. Bei der Landung holt eine Machtwelle Kristalle in der Nähe heran. Rollst du gleich wieder, gibt es eine Kette mit Bonus-Kristall! <b>Lang drücken</b>: stehen bleiben und das Laserschwert zum Schutzschild wirbeln. Es wirft Laserschüsse zurück.',
   party: 'Dein Geburtstagskind läuft von allein und dreht an den Gummibärchen-Wänden um. <b>Kurz tippen</b>: springen, auch durch die Waffelböden nach oben. <b>Lang drücken</b>: das Geschenk hochwerfen und die Riesen-Süßigkeit im Schokoboden umkippen. Bring das Geschenk ganz nach oben zum Geburtstagstisch!',
   ninja: 'Dein Ninja läuft von allein. <b>Kurz tippen</b>: springen. <b>Lang drücken</b> an einem Versteck (Kisten, Hausecke, Schattenwand): verstecken. <b>2× schnell tippen</b>: Salto rückwärts, um zu flüchten – im Salto sieht dich niemand. Lass dich nicht von den Wächtern mit Laterne sehen! Warte, bis sie vorbei sind, und schleich an schlafenden Wächtern vorbei. Wenn sie zucken, wachen sie gleich auf. Am Ende wartet ein Element-Meister: Hüpf über seine Geschosse, bei jedem Sprung fliegt ein Wurfstern. Triff ihn dreimal, wenn er müde ist!',
+  scale: 'Dein Matrose steht unter dem Fließband. <b>Kurz tippen</b>: hüpfen – das Zehnerfeld über dir fliegt in die Waagschale. <b>Lang drücken</b>: zum anderen Fließband laufen. Bring die Waage ins Gleichgewicht! Beim ersten Versuch gibt es Gold, sonst Silber, Bronze oder Weiß. 10 Münzen schaffen das Level.',
   tens: 'Dein Zehnerfreund läuft von allein. <b>Kurz tippen</b>: eine Ebene hoch. <b>Lang drücken</b>: eine Ebene runter, ganz unten bückst du dich und lässt die Schildkröten vorbeiziehen. Berührst du eine Schildkröte, fliegt ihre Zahl ins Zehnerfeld. Mach das Feld genau voll! Mit 2 Zahlen gibt es Gold, mit 3 Silber, mit 4 Bronze. Zu viel? Dann purzelt alles heraus. 10 Münzen schaffen das Level.',
   space: 'Dein Astronaut fliegt von allein. <b>Drücken</b>: nach oben schweben. <b>Loslassen</b>: langsam sinken. <b>Lang halten</b>: Schutzschild an. Er wirft Schüsse zurück und schubst Kometen weg.',
 };
@@ -5109,10 +5477,10 @@ function setMode(m){
   for (const el of document.querySelectorAll('[data-sub]')) el.textContent = roleLabel(KNIGHTS[el.dataset.sub], mode);
   $('howto').innerHTML = HOWTO[mode];
   syncProgress();
-  lvl = mode === 'space' ? buildSpace(0) : mode === 'party' ? buildParty(0) : mode === 'tens' ? buildTens(0) : buildLevel(0, mode); cam = 0; camY = 0; projs = [];
-  $('jumpLabel').textContent = mode === 'space' ? 'Schweben' : mode === 'school' ? 'Hüpfen' : mode === 'tens' ? 'Hoch' : 'Springen';
-  $('jumpSmall').textContent = mode === 'space' ? 'lang: Schild' : mode === 'school' ? 'halten: Tüte' : mode === 'jedi' ? 'lang: Schwert' : mode === 'party' ? 'halten: Werfen' : mode === 'ninja' ? 'halten: Verstecken' : mode === 'tens' ? 'halten: runter' : 'halten: Schild';
-  $('jump').setAttribute('aria-label', mode === 'space' ? 'Schweben, lange halten für den Schutzschild' : mode === 'school' ? 'Hüpfen, gedrückt halten zum Süßigkeiten-Saugen' : mode === 'jedi' ? 'Springen, gedrückt halten für den Laserschwert-Schild' : mode === 'party' ? 'Springen, gedrückt halten zum Geschenk-Werfen' : mode === 'ninja' ? 'Springen, gedrückt halten zum Verstecken' : mode === 'tens' ? 'Eine Ebene hoch, gedrückt halten für eine Ebene runter' : 'Springen, gedrückt halten für den Schild');
+  lvl = mode === 'space' ? buildSpace(0) : mode === 'party' ? buildParty(0) : mode === 'tens' ? buildTens(0) : mode === 'scale' ? buildScale(0) : buildLevel(0, mode); cam = 0; camY = 0; projs = [];
+  $('jumpLabel').textContent = mode === 'space' ? 'Schweben' : (mode === 'school' || mode === 'scale') ? 'Hüpfen' : mode === 'tens' ? 'Hoch' : 'Springen';
+  $('jumpSmall').textContent = mode === 'space' ? 'lang: Schild' : mode === 'school' ? 'halten: Tüte' : mode === 'jedi' ? 'lang: Schwert' : mode === 'party' ? 'halten: Werfen' : mode === 'ninja' ? 'halten: Verstecken' : mode === 'tens' ? 'halten: runter' : mode === 'scale' ? 'halten: andere Seite' : 'halten: Schild';
+  $('jump').setAttribute('aria-label', mode === 'space' ? 'Schweben, lange halten für den Schutzschild' : mode === 'school' ? 'Hüpfen, gedrückt halten zum Süßigkeiten-Saugen' : mode === 'jedi' ? 'Springen, gedrückt halten für den Laserschwert-Schild' : mode === 'party' ? 'Springen, gedrückt halten zum Geschenk-Werfen' : mode === 'ninja' ? 'Springen, gedrückt halten zum Verstecken' : mode === 'tens' ? 'Eine Ebene hoch, gedrückt halten für eine Ebene runter' : mode === 'scale' ? 'Hüpfen, gedrückt halten zum Seitenwechsel' : 'Springen, gedrückt halten für den Schild');
 }
 for (const b of document.querySelectorAll('.role')) b.addEventListener('click', () => { if (mode !== b.dataset.mode){ sfx('click'); setMode(b.dataset.mode); } });
 // cheat: hold the blue tip text for 5 seconds, then type 3008 to unlock every level for every child
@@ -5125,7 +5493,8 @@ for (const b of document.querySelectorAll('.role')) b.addEventListener('click', 
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) tip.addEventListener(ev, stop);
   tip.addEventListener('contextmenu', e => e.preventDefault());
   const unlockAll = () => {
-    const all = { knight:LEVELS, space:SLEVELS, school:KLEVELS, jedi:JLEVELS, party:PLEVELS, ninja:NLEVELS, tens:TLEVELS };
+    const all = { knight:LEVELS, space:SLEVELS, school:KLEVELS, jedi:JLEVELS, party:PLEVELS, ninja:NLEVELS, tens:TLEVELS, scale:WLEVELS };
+    save('cheat', true); document.querySelector('.role[data-mode=scale]').hidden = false;
     for (const id of Object.keys(KNIGHTS)){
       if (!profiles[id] || !profiles[id].unlocked) profiles[id] = newProfile();
       for (const m in all) profiles[id].unlocked[m] = Math.max(profiles[id].unlocked[m] || 1, all[m].length);
@@ -5145,6 +5514,7 @@ for (const b of document.querySelectorAll('.role')) b.addEventListener('click', 
     }
   });
 })();
+if (load('cheat', false)) document.querySelector('.role[data-mode=scale]').hidden = false;
 function goMenu(){ syncProgress(); state = 'menu'; input.down = false; p = null; projs = []; if (lvl.mode !== mode) setMode(mode); showScreen('menu'); }
 function openLevels(){
   state = 'levels';
@@ -5156,15 +5526,15 @@ function openLevels(){
     const sc = mode === 'school';
     const open = i < unlockedFor(mode); b.disabled = !open;
     const pt = mode === 'party';
-    const best = bestFor(mode, i), total = mode === 'tens' ? GOAL_POINTS : (sp ? buildSpace(i) : pt ? buildParty(i) : buildLevel(i, mode)).totalStars;
-    const jd = mode === 'jedi', nj = mode === 'ninja', tz = mode === 'tens';
-    b.style.setProperty('--a', sp ? STHEMES[i].top : sc ? KTHEMES[i].skyTop : jd ? JTHEMES[i].skyTop : nj ? NTHEMES[i].skyTop : tz ? TTHEMES[i].skyTop : pt ? PTHEMES[i].top : THEMES[i].skyTop); b.style.setProperty('--b', sp ? STHEMES[i].bot : sc ? '#c96a4f' : jd ? JTHEMES[i].near : nj ? NTHEMES[i].grass : tz ? TTHEMES[i].lane : pt ? PTHEMES[i].accent : THEMES[i].near);
+    const best = bestFor(mode, i), total = (mode === 'tens' || mode === 'scale') ? GOAL_POINTS : (sp ? buildSpace(i) : pt ? buildParty(i) : buildLevel(i, mode)).totalStars;
+    const jd = mode === 'jedi', nj = mode === 'ninja', tz = mode === 'tens', wz = mode === 'scale';
+    b.style.setProperty('--a', wz ? WTHEMES[i].skyTop : sp ? STHEMES[i].top : sc ? KTHEMES[i].skyTop : jd ? JTHEMES[i].skyTop : nj ? NTHEMES[i].skyTop : tz ? TTHEMES[i].skyTop : pt ? PTHEMES[i].top : THEMES[i].skyTop); b.style.setProperty('--b', wz ? WTHEMES[i].sea : sp ? STHEMES[i].bot : sc ? '#c96a4f' : jd ? JTHEMES[i].near : nj ? NTHEMES[i].grass : tz ? TTHEMES[i].lane : pt ? PTHEMES[i].accent : THEMES[i].near);
     const lock = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
     b.innerHTML = `<span class="sky"><span class="num">${i + 1}</span></span><span class="txt"><span class="lvname">${L.name}</span><span class="lvsub">${open ? L.sub : lock + ' Erst Level ' + i + ' schaffen'}</span>${open ? `<span class="lvbest">${best === undefined ? 'Noch kein Rekord' : `${nj ? ELEMENT_SVG(i) : ''}${ratingHtml(best)} ${best} von ${total}`}</span>` : ''}</span>`;
     b.addEventListener('click', () => { sfx('click'); startLevel(i); });
     box.appendChild(b);
   });
-  $('lvTitle').textContent = mode === 'party' ? `Wo feiert ${KNIGHTS[knightId].name}?` : `Wohin ${sp ? 'fliegt' : mode === 'school' ? 'läuft' : mode === 'jedi' ? 'reist' : mode === 'ninja' ? 'schleicht' : mode === 'tens' ? 'flitzt' : 'reitet'} ${KNIGHTS[knightId].name}?`;
+  $('lvTitle').textContent = mode === 'party' ? `Wo feiert ${KNIGHTS[knightId].name}?` : `Wohin ${sp ? 'fliegt' : mode === 'school' ? 'läuft' : mode === 'jedi' ? 'reist' : mode === 'ninja' ? 'schleicht' : mode === 'tens' ? 'flitzt' : mode === 'scale' ? 'segelt' : 'reitet'} ${KNIGHTS[knightId].name}?`;
   showScreen('levels');
 }
 const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.2l-5.9 3.3 1.3-6.6-4.9-4.5 6.6-.8z" fill="#ffd93d" stroke="#24305e" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -5179,10 +5549,11 @@ function showWin(){
   got = Math.min(got, lvl.totalStars);
   const k = KNIGHTS[knightId], L = LV(), last = lvlIndex === L.length - 1, sp = !!lvl.space, sc = !!lvl.school, jd = !!lvl.jedi, pt = !!lvl.party;
   $('msgTitle').textContent = last ? 'Alle Abenteuer geschafft!' : 'Hurra, geschafft!';
-  const nj = !!lvl.ninja, tz = !!lvl.tens;
-  $('msgStars').innerHTML = ratingHtml(got, true) + `<br>${tz ? COIN_SVG : nj ? SCROLL_SVG : sc ? CANDY_SVG : jd ? CRYSTAL_SVG : pt ? BALLOON_SVG : STAR_SVG} ${got} von ${lvl.totalStars}` + (newRecord ? ' <span class="record">Neuer Rekord!</span>' : ` <span class="recordold">Rekord: ${bestFor(lvl.mode, lvlIndex)}</span>`);
+  const nj = !!lvl.ninja, tz = !!lvl.tens, wz = !!lvl.scale;
+  $('msgStars').innerHTML = ratingHtml(got, true) + `<br>${tz || wz ? COIN_SVG : nj ? SCROLL_SVG : sc ? CANDY_SVG : jd ? CRYSTAL_SVG : pt ? BALLOON_SVG : STAR_SVG} ${got} von ${lvl.totalStars}` + (newRecord ? ' <span class="record">Neuer Rekord!</span>' : ` <span class="recordold">Rekord: ${bestFor(lvl.mode, lvlIndex)}</span>`);
   const f = k.sex === 'f';
-  $('msgText').textContent = tz ? `${k.name} hat zehn Münzen gesammelt: ` + ['gold', 'silver', 'bronze', 'white'].map(c => [c, lvl.coins.filter(x => x === c).length]).filter(([, n]) => n).map(([c, n]) => `${n}× ${COIN[c].name}`).join(', ') + (last ? '. Du bist ein echter Zehnerfreund-Profi!' : `. Als Nächstes: ${L[lvlIndex + 1].name}!`) : nj ? `${k.name} hat den ${NBOSS[lvl.i].name}-Meister besiegt und ist jetzt ${masterTitle(k, lvl.i)}!` + (lvlIndex === 2 ? ' Und schau mal: Ein geheimer Tempel ist aufgetaucht!' : last ? ` Damit ${f ? 'ist sie eine echte Ninja-Meisterin' : 'ist er ein echter Ninja-Meister'}.` : ` Als Nächstes: ${L[lvlIndex + 1].name}!`) : pt ? (last ? `${k.name} hat alle Geschenke gebracht. Das war die schönste Party!` : `${k.name} hat das Geschenk auf den Geburtstagstisch gestellt. Als Nächstes: ${L[lvlIndex + 1].name}!`) : last ? (sp ? `${k.name} ist ${f ? 'die mutigste Astronautin' : 'der mutigste Astronaut'} im ganzen Weltall.` : sc ? `${k.name} ist das fröhlichste Schulkind in ganz Bützow.` : jd ? `${k.name} ist ${f ? 'die mutigste junge' : 'der mutigste junge'} Jedi der ganzen Galaxis.` : `${k.name} ist ${f ? 'die tapferste Ritterin' : 'der tapferste Ritter'} im ganzen Land.`) : `${k.name} hat ${sp ? 'die Raumstation' : sc ? 'die Schule' : jd ? (f ? 'ihr Raumschiff' : 'sein Raumschiff') : 'die Burg'} erreicht. Als Nächstes: ${L[lvlIndex + 1].name}!`;
+  const coinList = () => ['gold', 'silver', 'bronze', 'white'].map(c => [c, lvl.coins.filter(x => x === c).length]).filter(([, n]) => n).map(([c, n]) => `${n}× ${COIN[c].name}`).join(', ');
+  $('msgText').textContent = wz ? `${k.name} hat die Waage zehnmal ins Gleichgewicht gebracht: ${coinList()}` + (last ? `. ${f ? 'Sie ist eine echte Waagen-Meisterin' : 'Er ist ein echter Waagen-Meister'}!` : `. Als Nächstes: ${L[lvlIndex + 1].name}!`) : tz ? `${k.name} hat zehn Münzen gesammelt: ` + ['gold', 'silver', 'bronze', 'white'].map(c => [c, lvl.coins.filter(x => x === c).length]).filter(([, n]) => n).map(([c, n]) => `${n}× ${COIN[c].name}`).join(', ') + (last ? '. Du bist ein echter Zehnerfreund-Profi!' : `. Als Nächstes: ${L[lvlIndex + 1].name}!`) : nj ? `${k.name} hat den ${NBOSS[lvl.i].name}-Meister besiegt und ist jetzt ${masterTitle(k, lvl.i)}!` + (lvlIndex === 2 ? ' Und schau mal: Ein geheimer Tempel ist aufgetaucht!' : last ? ` Damit ${f ? 'ist sie eine echte Ninja-Meisterin' : 'ist er ein echter Ninja-Meister'}.` : ` Als Nächstes: ${L[lvlIndex + 1].name}!`) : pt ? (last ? `${k.name} hat alle Geschenke gebracht. Das war die schönste Party!` : `${k.name} hat das Geschenk auf den Geburtstagstisch gestellt. Als Nächstes: ${L[lvlIndex + 1].name}!`) : last ? (sp ? `${k.name} ist ${f ? 'die mutigste Astronautin' : 'der mutigste Astronaut'} im ganzen Weltall.` : sc ? `${k.name} ist das fröhlichste Schulkind in ganz Bützow.` : jd ? `${k.name} ist ${f ? 'die mutigste junge' : 'der mutigste junge'} Jedi der ganzen Galaxis.` : `${k.name} ist ${f ? 'die tapferste Ritterin' : 'der tapferste Ritter'} im ganzen Land.`) : `${k.name} hat ${sp ? 'die Raumstation' : sc ? 'die Schule' : jd ? (f ? 'ihr Raumschiff' : 'sein Raumschiff') : 'die Burg'} erreicht. Als Nächstes: ${L[lvlIndex + 1].name}!`;
   $('msgA').textContent = last ? 'Nochmal von vorn' : 'Nächstes Level';
   $('msgA').onclick = () => { sfx('click'); startLevel(last ? 0 : lvlIndex + 1); };
   $('msgB').textContent = 'Zum Menü';
@@ -5238,7 +5609,8 @@ function syncHud(){
   if (key === hudKey) return; hudKey = key;
   let h = ''; for (let i = 0; i < MAX_HEARTS; i++) h += i < hearts ? HEART_SVG : HEART_SVG.replace('<svg', '<svg class="empty"');
   $('hearts').innerHTML = h; $('hearts').setAttribute('aria-label', `${hearts} von ${MAX_HEARTS} Leben`);
-  const icon = lvl.school ? CANDY_SVG : lvl.jedi ? CRYSTAL_SVG : lvl.party ? BALLOON_SVG : lvl.ninja ? SCROLL_SVG : lvl.tens ? COIN_SVG : STAR_SVG;
+  const icon = lvl.school ? CANDY_SVG : lvl.jedi ? CRYSTAL_SVG : lvl.party ? BALLOON_SVG : lvl.ninja ? SCROLL_SVG : (lvl.tens || lvl.scale) ? COIN_SVG : STAR_SVG;
+  $('hearts').style.visibility = lvl.scale ? 'hidden' : '';
   $('count').innerHTML = `${icon}<span>${got} / ${lvl.totalStars}</span>`;
 }
 
@@ -5259,7 +5631,7 @@ function frame(nowMs){
 
 function boot(data){
   if (data && KNIGHTS[data.knight]) knightId = data.knight;
-  if (data && ['space', 'knight', 'school', 'jedi', 'party', 'ninja', 'tens'].includes(data.mode)) mode = data.mode;
+  if (data && ['space', 'knight', 'school', 'jedi', 'party', 'ninja', 'tens', 'scale'].includes(data.mode)) mode = data.mode;
   setMode(mode);
   showScreen('menu');
   requestAnimationFrame(frame);
