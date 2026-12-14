@@ -4219,10 +4219,17 @@ function drawSailor(c, k, o){
   c.fillStyle = '#e8333f'; c.beginPath(); c.moveTo(1, -37); c.lineTo(5, -31); c.lineTo(-1, -32); c.closePath(); c.fill();
   drawHead(c, k, o);
   // little white sailor cap
-  c.save(); c.translate(3, -71); c.rotate(-0.12);
-  c.fillStyle = '#e9edf3'; c.beginPath(); c.ellipse(0, 2, 15, 4.5, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(-11, 2); c.quadraticCurveTo(-11, -10, 0, -10); c.quadraticCurveTo(11, -10, 11, 2); c.closePath(); c.fill();
-  c.fillStyle = '#24305e'; c.fillRect(-11, -1, 22, 3);
+  c.save(); c.translate(3, -69); c.rotate(-0.12);
+  // gob hat: white dome, upturned brim that flares out, little blue anchor on the front
+  c.fillStyle = '#eef1f5'; c.beginPath(); c.ellipse(0, -7, 10.5, 7.5, 0, Math.PI, 0); c.fill();
+  c.strokeStyle = '#d3d9e2'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(0, -14.5); c.lineTo(0, -7); c.moveTo(-6, -12.5); c.quadraticCurveTo(-4, -9, -4, -7); c.moveTo(6, -12.5); c.quadraticCurveTo(4, -9, 4, -7); c.stroke();
+  c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(-12, 3); c.lineTo(-16, -8); c.quadraticCurveTo(0, -11, 16, -8); c.lineTo(12, 3); c.quadraticCurveTo(0, 5, -12, 3); c.closePath(); c.fill();
+  c.strokeStyle = '#c7cfda'; c.lineWidth = 1; c.stroke();
+  c.strokeStyle = '#e1e6ed'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-14.6, -4.5); c.quadraticCurveTo(0, -6.5, 14.6, -4.5); c.moveTo(-13.3, -1); c.quadraticCurveTo(0, -2.5, 13.3, -1); c.stroke();
+  c.strokeStyle = '#2f6fe0'; c.lineWidth = 1.3; c.lineCap = 'round'; c.beginPath();
+  c.moveTo(0, -6.5); c.lineTo(0, 0.5); c.moveTo(-2.2, -4.8); c.lineTo(2.2, -4.8);
+  c.moveTo(-3, -1.8); c.quadraticCurveTo(-2.4, 0.8, 0, 0.8); c.quadraticCurveTo(2.4, 0.8, 3, -1.8); c.stroke();
+  c.beginPath(); c.arc(0, -7.4, 1.1, 0, Math.PI * 2); c.stroke();
   c.restore();
   // arm
   c.fillStyle = k.color;
