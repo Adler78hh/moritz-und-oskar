@@ -373,20 +373,26 @@ for (const id of Object.keys(KNIGHTS)) if (!profiles[id] || !profiles[id].unlock
 // records from before the 50-point levels do not fit any more: clear them once, keep unlocked levels
 if (load('recV', 0) < 2){ for (const id of Object.keys(profiles)) profiles[id].best = {}; save('profiles', profiles); save('recV', 2); }
 const prof = () => profiles[knightId];
-const unlockedFor = m => prof().unlocked[m] || 1;
+// cheat (code 3008) unlocks everything for 30 minutes without touching the saved progress
+const CHEAT_MS = 30 * 60 * 1000;
+const cheatOn = () => load('cheatUntil', 0) > Date.now();
+if (load('cheat', false)) save('cheat', false);   // the old permanent cheat flag is gone
+const levelsOf = m => m === 'space' ? SLEVELS : m === 'school' ? KLEVELS : m === 'jedi' ? JLEVELS : m === 'party' ? PLEVELS : m === 'ninja' ? NLEVELS : m === 'tens' ? TLEVELS : m === 'scale' ? WLEVELS : LEVELS;
+const unlockedFor = m => cheatOn() ? levelsOf(m).length : prof().unlocked[m] || 1;
 const bestFor = (m, i, id) => (profiles[id || knightId].best || {})[m + '-' + i];
 let newRecord = false;
 function recordWin(m, i, count){
   count = Math.min(count, GOAL_POINTS);
-  const pr = prof(), L = m === 'space' ? SLEVELS : m === 'school' ? KLEVELS : m === 'jedi' ? JLEVELS : m === 'party' ? PLEVELS : m === 'ninja' ? NLEVELS : m === 'tens' ? TLEVELS : m === 'scale' ? WLEVELS : LEVELS;
-  pr.unlocked[m] = Math.max(unlockedFor(m), Math.min(L.length, i + 2));
+  const pr = prof(), L = levelsOf(m);
+  // a level that was only open through the cheat does not unlock the next one for real
+  if (i < (pr.unlocked[m] || 1)) pr.unlocked[m] = Math.max(pr.unlocked[m] || 1, Math.min(L.length, i + 2));
   if (!pr.best) pr.best = {};
   const prev = pr.best[m + '-' + i];
   newRecord = prev === undefined || count > prev;
   if (newRecord) pr.best[m + '-' + i] = count;
   save('profiles', profiles);
 }
-if (!['space', 'school', 'jedi', 'party', 'ninja', 'tens', 'scale'].includes(mode) || (mode === 'scale' && !load('cheat', false))) mode = 'knight';
+if (!['space', 'school', 'jedi', 'party', 'ninja', 'tens', 'scale'].includes(mode) || (mode === 'scale' && !cheatOn())) mode = 'knight';
 if (!KNIGHTS[knightId]) knightId = 'moritz';
 
 /* ---------- sound ---------- */
@@ -2994,7 +3000,7 @@ const NBOSS = [
 ];
 const GUARD_SPEED = [80, 90, 100, 105], SLEEP_T = [[5.2, 7], [4.4, 6.2], [3.8, 5.4], [3.6, 5.0]], CONE = 220;
 // the 4th temple (air) stays a secret until the stone temple is won
-const ninjaSecretOpen = id => ((profiles[id || knightId].unlocked || {}).ninja || 1) >= 4;
+const ninjaSecretOpen = id => cheatOn() || ((profiles[id || knightId].unlocked || {}).ninja || 1) >= 4;
 const masterTitle = (k, i) => NBOSS[i].name + 'meister' + (k.sex === 'f' ? 'in' : '');
 const ELEMENT_SVG = i => {
   const b = NBOSS[i];
@@ -5499,15 +5505,7 @@ for (const b of document.querySelectorAll('.role')) b.addEventListener('click', 
   tip.addEventListener('pointerdown', e => { stop(); timer = setTimeout(() => { code = ''; show(); box.hidden = false; sfx('click'); }, 5000); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) tip.addEventListener(ev, stop);
   tip.addEventListener('contextmenu', e => e.preventDefault());
-  const unlockAll = () => {
-    const all = { knight:LEVELS, space:SLEVELS, school:KLEVELS, jedi:JLEVELS, party:PLEVELS, ninja:NLEVELS, tens:TLEVELS, scale:WLEVELS };
-    save('cheat', true); document.querySelector('.role[data-mode=scale]').hidden = false;
-    for (const id of Object.keys(KNIGHTS)){
-      if (!profiles[id] || !profiles[id].unlocked) profiles[id] = newProfile();
-      for (const m in all) profiles[id].unlocked[m] = Math.max(profiles[id].unlocked[m] || 1, all[m].length);
-    }
-    save('profiles', profiles); syncProgress();
-  };
+  const unlockAll = () => { save('cheatUntil', Date.now() + CHEAT_MS); cheatCheck(); syncProgress(); };
   box.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) { if (e.target === box) box.hidden = true; return; }
     sfx('click');
@@ -5516,13 +5514,19 @@ for (const b of document.querySelectorAll('.role')) b.addEventListener('click', 
     if (code.length >= 4) return;
     code += b.textContent; show();
     if (code.length === 4){
-      if (code === '3008'){ unlockAll(); disp.className = 'disp ok'; disp.textContent = 'Alle Level freigeschaltet!'; sfx('win'); setTimeout(() => { box.hidden = true; }, 1400); }
+      if (code === '3008'){ unlockAll(); disp.className = 'disp ok'; disp.textContent = 'Alles frei für 30 Minuten!'; sfx('win'); setTimeout(() => { box.hidden = true; }, 1400); }
       else { disp.className = 'disp bad'; setTimeout(() => { code = ''; show(); }, 450); }
     }
   });
 })();
-if (load('cheat', false)) document.querySelector('.role[data-mode=scale]').hidden = false;
-function goMenu(){ syncProgress(); state = 'menu'; input.down = false; p = null; projs = []; if (lvl.mode !== mode) setMode(mode); showScreen('menu'); }
+// shows or hides the cheat-only role; when the 30 minutes are over, everything is locked again
+function cheatCheck(){
+  const on = cheatOn(); document.querySelector('.role[data-mode=scale]').hidden = !on;
+  if (!on && mode === 'scale' && (state === 'menu' || state === 'levels')){ setMode('knight'); if (state === 'levels') goMenu(); }
+  if (state === 'menu') syncProgress();
+}
+cheatCheck(); setInterval(cheatCheck, 10000);
+function goMenu(){ cheatCheck(); syncProgress(); state = 'menu'; input.down = false; p = null; projs = []; if (lvl.mode !== mode) setMode(mode); showScreen('menu'); }
 function openLevels(){
   state = 'levels';
   const box = $('lvgrid'); box.innerHTML = '';
