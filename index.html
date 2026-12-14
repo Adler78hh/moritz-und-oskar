@@ -3951,7 +3951,7 @@ function wNewRound(){
   lvl.rep = lvl.round % 2 === 0 ? 'five' : 'double';
   // two numbers on one side, one on the other; the difference is 1..10
   let a, b, c;
-  do { a = rnd(1, 9); b = rnd(1, 9); c = rnd(1, 10); } while (a + b - c < 1 || a + b - c > 10);
+  do { a = rnd(1, 9); b = rnd(1, 9); c = rnd(1, 10); } while (a + b - c < 1 || a + b - c > 10 || c === a || c === b);   // the single number is neither of the two
   if (Math.random() < 0.5) lvl.pans = { L:[a, b], R:[c] }; else lvl.pans = { L:[c], R:[a, b] };
   lvl.tries = 0; lvl.phase = 'play'; lvl.ang = wTargetAng() * 0.4; lvl.angV = 0;
   lvl.belts = { L:[], R:[] };
