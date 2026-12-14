@@ -3917,12 +3917,14 @@ const WLEVELS = [
   { name:'Containerhafen', sub:'Kisten auf schnelleren Bändern', speed:95, crates:true },
   { name:'Großer Frachter', sub:'Flinke Kisten – der Meister-Level!', speed:120, crates:true },
 ];
-const W_BELT_Y = 405, W_GROUND = 528, W_PIVOT_Y = 104, W_SPACING = 150;
-const wArm = () => Math.min(215, W * 0.2);
+const W_BELT_Y = 405, W_GROUND = 528, W_PIVOT_Y = 268, W_SPACING = 150;
+const wArm = () => Math.min(190, W * 0.2);
+const wBeamA = () => lvl.ang * 0.9;   // tilt of the green beam
 const wKidX = side => W / 2 + (side === 'L' ? -1 : 1) * (95 + (W / 2 - 95) * 0.4);
-const W_PLAT_Y = 236, wPW = () => Math.min(260, W * 0.25);
-const wPanX = side => W / 2 + (side === 'L' ? -1 : 1) * Math.min(190, W * 0.2);
-const wPanY = side => W_PLAT_Y + (side === 'L' ? -1 : 1) * lvl.ang * 100;
+const W_POST = 30, wPW = () => Math.min(260, W * 0.25);
+const wEnd = side => { const s = side === 'L' ? -1 : 1, a = wBeamA(); return { x: W / 2 + s * wArm() * Math.cos(a), y: W_PIVOT_Y + s * wArm() * Math.sin(a) }; };
+const wPanX = side => wEnd(side).x;
+const wPanY = side => wEnd(side).y - W_POST;
 const wSum = side => lvl.pans[side].reduce((a, n) => a + n, 0);
 function buildScale(i){
   const L = WLEVELS[i];
@@ -3931,7 +3933,7 @@ function buildScale(i){
     signs:[], cps:[], enemies:[], stars:[] };
   return lv;
 }
-function newScalePlayer(){ return { side:'R', x:0, y:W_GROUND, vy:0, air:false, phase:0, walk:0, walkFrom:'R', holdUsed:-1, jumpBuf:0, cheer:0, sad:0, bonked:false, hidden:false, rot:0, freeze:0 }; }
+function newScalePlayer(){ return { side:'R', x:wKidX('R'), y:W_GROUND, vy:0, air:false, phase:0, walk:0, walkFrom:'R', holdUsed:-1, jumpBuf:0, cheer:0, sad:0, bonked:false, hidden:false, rot:0, freeze:0 }; }
 // upright ten frame, filled from the bottom: 'five' = left column first, 'double' = pairs left/right
 function wDotCells(n, rep){
   const out = [];
@@ -3949,7 +3951,7 @@ function wNewRound(){
   wRecalc(true);
   for (const side of ['L', 'R']) wPrefill(side);
 }
-function wTargetAng(){ const d = wSum('R') - wSum('L'); return Math.max(-0.24, Math.min(0.24, d * 0.03)); }
+function wTargetAng(){ const d = wSum('R') - wSum('L'); return Math.max(-0.28, Math.min(0.28, d * 0.05)); }
 // which side is lighter, what number would balance, and when it has to show up on that belt
 function wRecalc(fresh){
   const d = wSum('L') - wSum('R');
@@ -3997,7 +3999,7 @@ function updateScale(dt, active){
   // the scale swings towards its new position
   const ta = wTargetAng(); lvl.angV += ((ta - lvl.ang) * 30 - lvl.angV * 4.5) * dt; lvl.ang += lvl.angV * dt;
   // flying items land in the pan
-  for (const f of lvl.fx) if (f.kind === 'fly' && f.life <= 0 && !f.done){ f.done = true; lvl.pans[f.side].push(f.n); sfx('clang'); lvl.phase = 'weigh'; lvl.phaseT = 1.4; }
+  for (const f of lvl.fx) if (f.kind === 'fly' && f.life <= 0 && !f.done){ f.done = true; lvl.pans[f.side].push(f.n); lvl.angV += (f.side === 'R' ? 1 : -1) * 0.7; sfx('clang'); lvl.phase = 'weigh'; lvl.phaseT = 1.4; }
   lvl.fx = lvl.fx.filter(f => f.life > 0);
   if (lvl.phase === 'weigh' && active){
     lvl.phaseT -= dt;
@@ -4141,43 +4143,52 @@ function drawBelt(side){
   for (let x = x0 + off; x < x1; x += 24){ circ(g, x, y + 11, 3); g.fill(); }
 }
 function drawScaleBody(){
-  // the box the scale stands on, with the two black openings where the belts end
-  const cx = W / 2, wood = '#7a5a3a';
-  g.fillStyle = wood; g.beginPath(); g.moveTo(cx - 125, W_GROUND); g.lineTo(cx - 112, 300); g.lineTo(cx + 112, 300); g.lineTo(cx + 125, W_GROUND); g.closePath(); g.fill();
-  g.fillStyle = '#8f6c48'; g.fillRect(cx - 112, 300, 224, 10);
+  // white pedestal (like the school balance) with the two black openings where the belts end
+  const cx = W / 2, wh = '#eef0f2', sh = '#cfd4da', y0 = W_PIVOT_Y - 8;
+  g.fillStyle = sh; g.beginPath(); g.moveTo(cx - 128, W_GROUND); g.lineTo(cx - 114, 302); g.lineTo(cx - 54, 302); g.lineTo(cx - 54, y0); g.lineTo(cx + 54, y0); g.lineTo(cx + 54, 302); g.lineTo(cx + 114, 302); g.lineTo(cx + 128, W_GROUND); g.closePath(); g.fill();
+  g.fillStyle = wh; g.beginPath(); g.moveTo(cx - 122, W_GROUND); g.lineTo(cx - 110, 306); g.lineTo(cx - 50, 306); g.lineTo(cx - 50, y0 + 4); g.lineTo(cx + 50, y0 + 4); g.lineTo(cx + 50, 306); g.lineTo(cx + 110, 306); g.lineTo(cx + 122, W_GROUND); g.closePath(); g.fill();
+  g.fillStyle = '#ffffff'; g.fillRect(cx - 104, 310, 208, 4);
   for (const s of [-1, 1]){
     const ox = cx + s * 78; g.fillStyle = '#0b0b10';
     g.beginPath(); g.moveTo(ox - 26, W_BELT_Y + 20); g.lineTo(ox - 26, W_BELT_Y - 60); g.arc(ox, W_BELT_Y - 60, 26, Math.PI, 0); g.lineTo(ox + 26, W_BELT_Y + 20); g.closePath(); g.fill();
-    g.strokeStyle = '#5a3f26'; g.lineWidth = 4; g.stroke();
+    g.strokeStyle = '#9aa3ad'; g.lineWidth = 4; g.stroke();
   }
 }
-// a school balance like the blue cast-iron one: a long low body, two wide flat trays that move up and down
+// a beam balance: one green beam tilting around an orange knob, flat plates on posts at both ends
 function drawScaleTop(){
-  const cx = W / 2, col = '#6f8fa6', dk = '#4f6b80', lt = '#9fb8c9', PW = wPW();
-  const half = Math.min(190, W * 0.2) + PW / 2 - 30, by = 262;
-  // body
-  g.fillStyle = dk; rr(g, cx - half, by, half * 2, 40, 8); g.fill();
-  g.fillStyle = col; rr(g, cx - half + 4, by + 3, half * 2 - 8, 30, 6); g.fill();
-  g.fillStyle = lt; g.fillRect(cx - half + 12, by + 6, half * 2 - 24, 3);
-  g.fillStyle = dk; for (const s of [-1, 1]) { rr(g, cx + s * (half - 30) - 16, by + 30, 32, 12, 4); g.fill(); }
-  // window with the little pointer in the middle
-  const bal = lvl.phase === 'done';
-  g.fillStyle = '#f4f1e8'; rr(g, cx - 34, by + 6, 68, 26, 5); g.fill(); g.strokeStyle = dk; g.lineWidth = 2; rr(g, cx - 34, by + 6, 68, 26, 5); g.stroke();
-  g.strokeStyle = '#6a6a6a'; g.lineWidth = 1.5; for (let k = -3; k <= 3; k++){ g.beginPath(); g.moveTo(cx + k * 8, by + 9); g.lineTo(cx + k * 8, by + (k ? 13 : 16)); g.stroke(); }
-  g.save(); g.translate(cx, by + 30); g.rotate(lvl.ang * 2.2);
-  g.strokeStyle = bal ? '#2fb35a' : '#e8333f'; g.lineWidth = 3.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -20); g.stroke();
+  const cx = W / 2, py0 = W_PIVOT_Y, A = wArm(), a = wBeamA(), PW = wPW(), bal = lvl.phase === 'done';
+  const green = '#8cc63f', gdk = '#5f9a22', glt = '#b5e07a';
+  // dial with the needle hanging from the pivot
+  g.fillStyle = '#d9dde2'; g.beginPath(); g.arc(cx, py0, 40, 0, Math.PI); g.closePath(); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(cx, py0, 35, 0, Math.PI); g.closePath(); g.fill();
+  g.strokeStyle = '#6a6a6a'; g.lineCap = 'round';
+  for (let k = -4; k <= 4; k++){ const t = Math.PI / 2 + k * 0.16, r1 = k ? 28 : 24; g.lineWidth = k ? 1.5 : 3; g.beginPath(); g.moveTo(cx + Math.cos(t) * r1, py0 + Math.sin(t) * r1); g.lineTo(cx + Math.cos(t) * 34, py0 + Math.sin(t) * 34); g.stroke(); }
+  g.save(); g.translate(cx, py0); g.rotate(a * 2.2);
+  g.strokeStyle = bal ? '#2fb35a' : '#e8333f'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 30); g.stroke();
   g.restore();
-  // trays with their supports
+  // posts and plates (drawn first so the beam joints sit in front)
   for (const side of ['L', 'R']){
-    const px = wPanX(side), py = wPanY(side);
-    g.fillStyle = dk; for (const dx of [-PW * 0.22, PW * 0.22]) g.fillRect(px + dx - 5, py + 8, 10, by - py - 6);
-    g.fillStyle = dk; rr(g, px - 22, by - 8, 44, 12, 4); g.fill();
-    g.fillStyle = lt; rr(g, px - PW / 2, py - 6, PW, 12, 5); g.fill();
+    const e = wEnd(side), px = e.x, py = e.y - W_POST;
+    g.fillStyle = '#8c96a1'; rr(g, px - 6, py + 4, 12, W_POST - 2, 4); g.fill();
+    g.fillStyle = '#7a848f'; rr(g, px - 26, py + 4, 52, 8, 4); g.fill();
+    g.fillStyle = '#c9d0d8'; rr(g, px - PW / 2, py - 6, PW, 12, 5); g.fill();
     const items = lvl.pans[side], n = items.length, sc = n > 4 ? 0.7 : 0.9, step = lvl.crates ? 44 * sc * 1.3 + 4 : 32 * sc + 8;
     items.forEach((v, k) => drawItem(g, { n:v, rep:lvl.rep }, px + (k - (n - 1) / 2) * step, py + 2, sc));
-    g.fillStyle = col; rr(g, px - PW / 2, py + 1, PW, 10, 4); g.fill();
-    g.fillStyle = dk; g.fillRect(px - PW / 2 + 6, py + 8, PW - 12, 2);
+    g.fillStyle = '#a7b1bc'; rr(g, px - PW / 2, py + 1, PW, 10, 4); g.fill();
+    g.fillStyle = '#7f8a96'; g.fillRect(px - PW / 2 + 6, py + 8, PW - 12, 2);
   }
+  // the beam
+  g.save(); g.translate(cx, py0); g.rotate(a);
+  g.fillStyle = gdk; rr(g, -A - 18, -11, 2 * A + 36, 22, 11); g.fill();
+  g.fillStyle = green; rr(g, -A - 16, -10, 2 * A + 32, 17, 9); g.fill();
+  g.fillStyle = glt; rr(g, -A - 8, -7, 2 * A + 16, 4, 2); g.fill();
+  for (const s of [-1, 1]){ g.fillStyle = gdk; circ(g, s * A, 0, 7); g.fill(); g.fillStyle = '#d9dde2'; circ(g, s * A, 0, 3.5); g.fill(); }
+  g.restore();
+  // orange knob = pivot
+  g.fillStyle = '#d97a0f'; circ(g, cx, py0, 18); g.fill();
+  g.fillStyle = '#f39a1e'; circ(g, cx, py0, 15); g.fill();
+  g.fillStyle = '#ffc266'; circ(g, cx - 5, py0 - 5, 5); g.fill();
+  g.fillStyle = '#b8650c'; circ(g, cx, py0, 3); g.fill();
 }
 function drawSailor(c, k, o){
   const s = Math.sin(o.phase), run = o.walk;
